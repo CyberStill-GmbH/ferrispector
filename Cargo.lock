@@ -4519,7 +4519,7 @@ dependencies = [
 
 [[package]]
 name = "yara-x"
-version = "1.24.0"
+version = "1.24.0-b89.1"
 dependencies = [
  "annotate-snippets",
  "anyhow",
@@ -4599,7 +4599,7 @@ dependencies = [
 
 [[package]]
 name = "yara-x-capi"
-version = "1.24.0"
+version = "1.24.0-b89.1"
 dependencies = [
  "assert-call",
  "cbindgen",
@@ -4609,7 +4609,7 @@ dependencies = [
 
 [[package]]
 name = "yara-x-cli"
-version = "1.24.0"
+version = "1.24.0-b89.1"
 dependencies = [
  "anyhow",
  "ascii_tree",
@@ -4648,7 +4648,7 @@ dependencies = [
 
 [[package]]
 name = "yara-x-fmt"
-version = "1.24.0"
+version = "1.24.0-b89.1"
 dependencies = [
  "bitflags 2.13.2",
  "bstr",
@@ -4662,7 +4662,7 @@ dependencies = [
 
 [[package]]
 name = "yara-x-js"
-version = "1.24.0"
+version = "1.24.0-b89.1"
 dependencies = [
  "getrandom",
  "js-sys",
@@ -4678,7 +4678,7 @@ dependencies = [
 
 [[package]]
 name = "yara-x-ls"
-version = "1.24.0"
+version = "1.24.0-b89.1"
 dependencies = [
  "async-lsp",
  "bitflags 2.13.2",
@@ -4709,7 +4709,7 @@ dependencies = [
 
 [[package]]
 name = "yara-x-macros"
-version = "1.24.0"
+version = "1.24.0-b89.1"
 dependencies = [
  "darling",
  "proc-macro2",
@@ -4719,7 +4719,7 @@ dependencies = [
 
 [[package]]
 name = "yara-x-parser"
-version = "1.24.0"
+version = "1.24.0-b89.1"
 dependencies = [
  "anyhow",
  "ascii_tree",
@@ -4742,7 +4742,7 @@ dependencies = [
 
 [[package]]
 name = "yara-x-proto"
-version = "1.24.0"
+version = "1.24.0-b89.1"
 dependencies = [
  "base64",
  "chrono",
@@ -4756,7 +4756,7 @@ dependencies = [
 
 [[package]]
 name = "yara-x-py"
-version = "1.24.0"
+version = "1.24.0-b89.1"
 dependencies = [
  "base64",
  "protobuf",
