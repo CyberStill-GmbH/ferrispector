@@ -79,6 +79,7 @@ yara-x = { workspace = true, default-features = true, features = ["parallel-comp
 yara-x-parser = { workspace = true }
 yara-x-proto = { workspace = true }
 yara-x-fmt = { workspace = true }
+zip = { workspace = true, features = ["deflate"] }
 
 chardetng = "1.0.0"
 crossbeam = "0.8.5"

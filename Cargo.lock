@@ -4643,6 +4643,7 @@ dependencies = [
  "yara-x-fmt",
  "yara-x-parser",
  "yara-x-proto",
+ "zip",
 ]
 
 [[package]]

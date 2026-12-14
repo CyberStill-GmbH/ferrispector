@@ -18,6 +18,7 @@ use yansi::Paint;
 use yara_x::errors::ScanError;
 use yara_x::{MetaValue, Patterns, Rule, Rules, ScanOptions, Scanner};
 
+use crate::commands::archive::{self, ArchiveLimits};
 use crate::commands::{
     compilation_args, compile_rules, get_external_vars,
     meta_file_value_parser, path_with_namespace_parser,
@@ -55,6 +56,22 @@ pub fn scan() -> Command {
                 .value_parser(value_parser!(PathBuf))
         )
         .args(itertools::merge(compilation_args(), [
+            arg!(--"archive-max-entries" <NUM>)
+                .help("Maximum number of entries scanned per archive (with --scan-archives)")
+                .default_value("256")
+                .value_parser(value_parser!(usize)),
+            arg!(--"archive-max-entry-size" <SIZE>)
+                .help("Maximum uncompressed size of an archive entry (with --scan-archives)")
+                .default_value("16MB")
+                .value_parser(archive::parse_size),
+            arg!(--"archive-max-ratio" <RATIO>)
+                .help("Skip archive entries with a higher compression ratio (with --scan-archives)")
+                .default_value("100")
+                .value_parser(value_parser!(u64).range(1..)),
+            arg!(--"archive-max-total" <SIZE>)
+                .help("Maximum total uncompressed size extracted per archive (with --scan-archives)")
+                .default_value("64MB")
+                .value_parser(archive::parse_size),
             arg!(-C --"compiled-rules")
                 .help("Indicate that RULES_PATH is a file with compiled rules")
                 .long_help(help::COMPILED_RULES_LONG_HELP),
@@ -113,6 +130,9 @@ pub fn scan() -> Command {
                 .default_missing_value("1000")
                 .require_equals(true)
                 .value_parser(value_parser!(usize)),
+            arg!(-Z --"scan-archives")
+                .help("Also scan the entries of ZIP-based files (zip, docx, xlsx, pptx, odt...)")
+                .long_help(help::SCAN_ARCHIVES_LONG_HELP),
             arg!(--"scan-list")
                 .help("Indicate that TARGET_PATH is a file containing the paths to be scanned")
                 .long_help(help::SCAN_LIST_LONG_HELP),
@@ -195,6 +215,18 @@ pub fn exec_scan(args: &ArgMatches, config: &Config) -> anyhow::Result<()> {
     let only_tag = args.get_one::<String>("tag");
     let max_matches_per_pattern =
         args.get_one::<usize>("max-matches-per-pattern");
+    let negate = args.get_flag("negate");
+
+    let scan_archives = args.get_flag("scan-archives");
+    let archive_limits = ArchiveLimits {
+        max_entries: *args.get_one::<usize>("archive-max-entries").unwrap(),
+        max_entry_size: *args
+            .get_one::<u64>("archive-max-entry-size")
+            .unwrap(),
+        max_total: *args.get_one::<u64>("archive-max-total").unwrap(),
+        max_ratio: *args.get_one::<u64>("archive-max-ratio").unwrap(),
+        ..ArchiveLimits::default()
+    };
 
     let timeout =
         args.get_one::<u64>("timeout").map(|t| Duration::from_secs(*t));
@@ -402,27 +434,83 @@ pub fn exec_scan(args: &ArgMatches, config: &Config) -> anyhow::Result<()> {
                 .retain(|(p, _)| !file_path.eq(p));
 
             let scan_results = scan_results?;
-            let mut wanted_rules = match args.get_flag("negate") {
-                true => Box::new(scan_results.non_matching_rules())
-                    as Box<dyn Iterator<Item=Rule>>,
-                false => Box::new(scan_results.matching_rules()),
-            }
-            .filter(|rule| {
-                only_tag.is_none_or(|only_tag| {
-                    rule.tags().any(|tag| tag.identifier() == only_tag)
-                })
-            });
+            let mut wanted_rules = select_rules(&scan_results, negate, only_tag);
 
             state.num_scanned_files.fetch_add(1, Ordering::Relaxed);
 
             // The number of matching files is incremented only if
             // `on_file_scanned` returns `true`, which indicates that the
             // match is actually included in the output and not ignored.
-            if output_handler.on_file_scanned(
+            let mut matched = output_handler.on_file_scanned(
                 &file_path,
+                None,
                 &mut wanted_rules,
                 output,
-            ) {
+            );
+
+            drop(wanted_rules);
+            drop(scan_results);
+
+            // When `--scan-archives` is used, the entries of ZIP-based files
+            // are scanned with the same rules, each entry is reported as
+            // `<file path>!<entry name>`. Entries skipped because of limits
+            // are reported in stderr, they never make the scan fail.
+            if scan_archives && archive::is_zip_file(&file_path) {
+                archive::walk_zip_file(
+                    &file_path,
+                    &archive_limits,
+                    |entry_name, data| {
+                        let scan_options = all_metadata.iter().fold(
+                            ScanOptions::new(),
+                            |acc, (module_name, meta)| {
+                                acc.set_module_metadata(module_name, meta)
+                            },
+                        );
+                        let scan_results = match scanner
+                            .scan_with_options(data, scan_options)
+                        {
+                            Ok(scan_results) => scan_results,
+                            Err(ScanError::Timeout) => {
+                                return Err(Error::from(ScanError::Timeout))
+                            }
+                            Err(err) => {
+                                let _ = output.send(Message::Error(format!(
+                                    "{}scanning {}!{}: {}",
+                                    "warning: ".paint(Yellow).bold(),
+                                    file_path.display(),
+                                    entry_name,
+                                    err
+                                )));
+                                return Ok(());
+                            }
+                        };
+                        let mut wanted_rules =
+                            select_rules(&scan_results, negate, only_tag);
+                        matched |= output_handler.on_file_scanned(
+                            &file_path,
+                            Some(entry_name),
+                            &mut wanted_rules,
+                            output,
+                        );
+                        Ok(())
+                    },
+                    |entry_name, reason| {
+                        let target = if entry_name.is_empty() {
+                            file_path.display().to_string()
+                        } else {
+                            format!("{}!{}", file_path.display(), entry_name)
+                        };
+                        let _ = output.send(Message::Error(format!(
+                            "{}skipping {}: {}",
+                            "warning: ".paint(Yellow).bold(),
+                            target,
+                            reason
+                        )));
+                    },
+                )?;
+            }
+
+            if matched {
                 state.num_matching_files.fetch_add(1, Ordering::Relaxed);
             }
 
@@ -515,6 +603,25 @@ pub fn exec_scan(args: &ArgMatches, config: &Config) -> anyhow::Result<()> {
     }
 
     Ok(())
+}
+
+/// Returns the rules that must be reported for some scan results, depending
+/// on whether `--negate` and `--tag` were used.
+fn select_rules<'s, 'r>(
+    scan_results: &'s yara_x::ScanResults<'_, 'r>,
+    negate: bool,
+    only_tag: Option<&'s String>,
+) -> impl Iterator<Item = Rule<'s, 'r>> + 's {
+    let rules = match negate {
+        true => Box::new(scan_results.non_matching_rules())
+            as Box<dyn Iterator<Item = Rule<'s, 'r>> + 's>,
+        false => Box::new(scan_results.matching_rules()),
+    };
+    rules.filter(move |rule| {
+        only_tag.is_none_or(|only_tag| {
+            rule.tags().any(|tag| tag.identifier() == only_tag)
+        })
+    })
 }
 
 #[derive(Debug)]
@@ -724,6 +831,15 @@ mod output_handler {
             .collect()
     }
 
+    /// Returns the path reported for a scanned file, which is
+    /// `<file_path>!<entry>` for archive entries.
+    fn display_path(file_path: &Path, entry: Option<&str>) -> String {
+        match entry {
+            Some(entry) => format!("{}!{}", file_path.display(), entry),
+            None => file_path.display().to_string(),
+        }
+    }
+
     /// Trait implemented by all output handlers like [`TextOutputHandler`],
     /// [`NdjsonOutputHandler`] and [`JsonOutputHandler`].
     pub(super) trait OutputHandler: Sync {
@@ -731,9 +847,14 @@ mod output_handler {
         ///
         /// Must return `true` when the file was included in the output,
         /// or `false` if the file was ignored.
+        ///
+        /// `entry` is the name of the archive entry that was scanned when
+        /// `--scan-archives` is used, in which case the result is reported
+        /// as `<file_path>!<entry>`.
         fn on_file_scanned(
             &self,
             file_path: &Path,
+            entry: Option<&str>,
             scan_results: &mut dyn Iterator<Item = Rule>,
             output: &Sender<Message>,
         ) -> bool;
@@ -755,9 +876,12 @@ mod output_handler {
         fn on_file_scanned(
             &self,
             file_path: &Path,
+            entry: Option<&str>,
             scan_results: &mut dyn Iterator<Item = Rule>,
             output: &Sender<Message>,
         ) -> bool {
+            let display_path = display_path(file_path, entry);
+
             if self.output_options.count_only {
                 let count = scan_results.count();
 
@@ -765,8 +889,7 @@ mod output_handler {
                     output
                         .send(Message::Info(format!(
                             "{}: {}",
-                            file_path.display(),
-                            count
+                            display_path, count
                         )))
                         .unwrap();
                 }
@@ -837,7 +960,7 @@ mod output_handler {
                 }
 
                 msg.push(' ');
-                msg.push_str(&file_path.display().to_string());
+                msg.push_str(&display_path);
 
                 if let Some(limit) = self.output_options.include_strings {
                     for p in matching_rule.patterns() {
@@ -941,10 +1064,12 @@ mod output_handler {
         fn on_file_scanned(
             &self,
             file_path: &Path,
+            entry: Option<&str>,
             scan_results: &mut dyn Iterator<Item = Rule>,
             output: &Sender<Message>,
         ) -> bool {
-            let path = file_path.to_str().unwrap();
+            let path = display_path(file_path, entry);
+            let path = path.as_str();
 
             if self.output_options.count_only {
                 let count = scan_results.count();
@@ -1082,6 +1207,7 @@ mod output_handler {
         fn on_file_scanned(
             &self,
             file_path: &Path,
+            entry: Option<&str>,
             scan_results: &mut dyn Iterator<Item = Rule>,
             _output: &Sender<Message>,
         ) -> bool {
@@ -1095,7 +1221,10 @@ mod output_handler {
                 .ok()
                 .as_ref()
                 .and_then(|absolute| absolute.to_str())
-                .map(|s| s.to_string())
+                .map(|s| match entry {
+                    Some(entry) => format!("{s}!{entry}"),
+                    None => s.to_string(),
+                })
                 .unwrap_or_default();
 
             // prepare the increment *outside* the critical section

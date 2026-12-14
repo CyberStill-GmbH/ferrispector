@@ -4,7 +4,7 @@
 .SH NAME
 yr\-scan \- Scan a file or directory
 .SH SYNOPSIS
-\fByr scan\fR [\fB\-C\fR|\fB\-\-compiled\-rules\fR] [\fB\-c\fR|\fB\-\-count\fR] [\fB\-\-cpu\-limit\fR] [\fB\-d\fR|\fB\-\-define\fR] [\fB\-\-disable\-console\-logs\fR] [\fB\-w\fR|\fB\-\-disable\-warnings\fR] [\fB\-\-exclude\fR] [\fB\-f\fR|\fB\-\-fast\-scan\fR] [\fB\-\-ignore\-invalid\-rules\fR] [\fB\-I\fR|\fB\-\-ignore\-module\fR] [\fB\-\-include\-dir\fR] [\fB\-\-max\-matches\-per\-pattern\fR] [\fB\-x\fR|\fB\-\-module\-data\fR] [\fB\-n\fR|\fB\-\-negate\fR] [\fB\-\-no\-mmap\fR] [\fB\-o\fR|\fB\-\-output\-format\fR] [\fB\-\-path\-as\-namespace\fR] [\fB\-m\fR|\fB\-\-print\-meta\fR] [\fB\-e\fR|\fB\-\-print\-namespace\fR] [\fB\-s\fR|\fB\-\-print\-strings\fR] [\fB\-g\fR|\fB\-\-print\-tags\fR] [\fB\-\-profiling\fR] [\fB\-r\fR|\fB\-\-recursive\fR] [\fB\-\-relaxed\-re\-syntax\fR] [\fB\-\-scan\-list\fR] [\fB\-z\fR|\fB\-\-skip\-larger\fR] [\fB\-t\fR|\fB\-\-tag\fR] [\fB\-p\fR|\fB\-\-threads\fR] [\fB\-a\fR|\fB\-\-timeout\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fI[NAMESPACE:]RULES_PATH\fR> <\fITARGET_PATH\fR>
+\fByr scan\fR [\fB\-\-archive\-max\-entries\fR] [\fB\-\-archive\-max\-entry\-size\fR] [\fB\-\-archive\-max\-ratio\fR] [\fB\-\-archive\-max\-total\fR] [\fB\-C\fR|\fB\-\-compiled\-rules\fR] [\fB\-c\fR|\fB\-\-count\fR] [\fB\-\-cpu\-limit\fR] [\fB\-d\fR|\fB\-\-define\fR] [\fB\-\-disable\-console\-logs\fR] [\fB\-w\fR|\fB\-\-disable\-warnings\fR] [\fB\-\-exclude\fR] [\fB\-f\fR|\fB\-\-fast\-scan\fR] [\fB\-\-ignore\-invalid\-rules\fR] [\fB\-I\fR|\fB\-\-ignore\-module\fR] [\fB\-\-include\-dir\fR] [\fB\-\-max\-matches\-per\-pattern\fR] [\fB\-x\fR|\fB\-\-module\-data\fR] [\fB\-n\fR|\fB\-\-negate\fR] [\fB\-\-no\-mmap\fR] [\fB\-o\fR|\fB\-\-output\-format\fR] [\fB\-\-path\-as\-namespace\fR] [\fB\-m\fR|\fB\-\-print\-meta\fR] [\fB\-e\fR|\fB\-\-print\-namespace\fR] [\fB\-s\fR|\fB\-\-print\-strings\fR] [\fB\-g\fR|\fB\-\-print\-tags\fR] [\fB\-\-profiling\fR] [\fB\-r\fR|\fB\-\-recursive\fR] [\fB\-\-relaxed\-re\-syntax\fR] [\fB\-Z\fR|\fB\-\-scan\-archives\fR] [\fB\-\-scan\-list\fR] [\fB\-z\fR|\fB\-\-skip\-larger\fR] [\fB\-t\fR|\fB\-\-tag\fR] [\fB\-p\fR|\fB\-\-threads\fR] [\fB\-a\fR|\fB\-\-timeout\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fI[NAMESPACE:]RULES_PATH\fR> <\fITARGET_PATH\fR>
 .SH DESCRIPTION
 Scan a file or directory
 .PP
@@ -27,6 +27,18 @@ yr scan namespace:rules_file.yar scanned_file
 yr scan namespace:rules_dir scanned_file
 .fi
 .SH OPTIONS
+.TP
+\fB\-\-archive\-max\-entries\fR \fI<NUM>\fR [default: 256]
+Maximum number of entries scanned per archive (with \-\-scan\-archives)
+.TP
+\fB\-\-archive\-max\-entry\-size\fR \fI<SIZE>\fR [default: 16MB]
+Maximum uncompressed size of an archive entry (with \-\-scan\-archives)
+.TP
+\fB\-\-archive\-max\-ratio\fR \fI<RATIO>\fR [default: 100]
+Skip archive entries with a higher compression ratio (with \-\-scan\-archives)
+.TP
+\fB\-\-archive\-max\-total\fR \fI<SIZE>\fR [default: 64MB]
+Maximum total uncompressed size extracted per archive (with \-\-scan\-archives)
 .TP
 \fB\-C\fR, \fB\-\-compiled\-rules\fR
 Indicate that <RULES_PATH> is a file containing compiled rules
@@ -236,6 +248,24 @@ Examples:
 .TP
 \fB\-\-relaxed\-re\-syntax\fR
 Use a more relaxed syntax check while parsing regular expressions
+.TP
+\fB\-Z\fR, \fB\-\-scan\-archives\fR
+Also scan the entries of ZIP\-based files (zip, docx, xlsx, pptx, odt...)
+
+When a scanned file starts with the ZIP local file header (PK\\x03\\x04), each
+entry is decompressed and scanned with the same rules. Matching entries are
+reported as separate results whose path is `<file path>!<entry name>`.
+
+Entries whose name ends in `.xml` are converted to plain text before being
+scanned: tags are removed, the basic XML entities are decoded and a line break
+is inserted after paragraphs, cells and strings, so that text split across
+multiple elements (e.g. Word runs) is contiguous.
+
+ZIP files inside the archive are expanded one level deep at most. Encrypted
+entries are skipped. The limits set with \-\-archive\-max\-entries,
+\-\-archive\-max\-entry\-size, \-\-archive\-max\-total and \-\-archive\-max\-ratio protect
+against zip bombs. Skipped entries are reported in stderr, but they never make
+the scan fail.
 .TP
 \fB\-\-scan\-list\fR
 Indicate that TARGET_PATH is a file containing the paths to be scanned
