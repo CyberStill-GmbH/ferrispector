@@ -20,6 +20,7 @@ console-module = ["yara-x/console-module"]
 crx-module = ["yara-x/crx-module"]
 cuckoo-module = ["yara-x/cuckoo-module"]
 dex-module = ["yara-x/dex-module"]
+dlp-module = ["yara-x/dlp-module"]
 dotnet-module = ["yara-x/dotnet-module"]
 elf-module = ["yara-x/elf-module"]
 hash-module = ["yara-x/hash-module"]
@@ -42,6 +43,7 @@ default = [
     "cuckoo-module",
     "dotnet-module",
     "dex-module",
+    "dlp-module",
     "elf-module",
     "hash-module",
     "lnk-module",
