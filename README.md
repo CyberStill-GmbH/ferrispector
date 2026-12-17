@@ -7,11 +7,12 @@
 <h1 align="center">Ferrispector</h1>
 
 <p align="center">
-  <strong>Rust-powered pattern inspection for malware research and security analysis.</strong>
+  <strong>Rust-powered content inspection and endpoint data-loss prevention, built on YARA-X.</strong>
 </p>
 
 <p align="center">
   <a href="https://github.com/CyberStill-GmbH/ferrispector/actions/workflows/tests.yaml"><img src="https://github.com/CyberStill-GmbH/ferrispector/actions/workflows/tests.yaml/badge.svg?branch=main" alt="Tests" /></a>
+  <a href="https://github.com/CyberStill-GmbH/ferrispector/actions/workflows/rabbitdlp.yaml"><img src="https://github.com/CyberStill-GmbH/ferrispector/actions/workflows/rabbitdlp.yaml/badge.svg?branch=main" alt="RabbitDLP" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-BSD--3--Clause-blue.svg" alt="BSD-3-Clause License" /></a>
   <img src="https://img.shields.io/badge/Rust-1.95%2B-CE422B?logo=rust&logoColor=white" alt="Rust 1.95 or newer" />
   <a href="https://github.com/VirusTotal/yara-x"><img src="https://img.shields.io/badge/based%20on-YARA--X-informational" alt="Based on YARA-X" /></a>
@@ -21,24 +22,45 @@
 
 ## Overview
 
-**Ferrispector** is a Rust-based pattern inspection project focused on malware research, digital forensics, and security engineering. It is an **independent fork of [YARA-X](https://github.com/VirusTotal/yara-x)**, the pattern-matching engine developed by VirusTotal.
+**Ferrispector** is an **independent fork of [YARA-X](https://github.com/VirusTotal/yara-x)**, the pattern-matching engine developed by VirusTotal, specialized for **data-loss prevention (DLP)** on endpoints. The repository has two parts:
 
-Ferrispector provides a foundation for describing and identifying files using textual patterns, hexadecimal signatures, regular expressions, and expressive rule conditions. The project currently retains the proven YARA-X codebase and tooling while establishing its own identity and direction for future development.
+1. **The Ferrispector engine** — YARA-X 1.24.0 plus DLP extensions: a `dlp` module that validates identifiers (payment cards, Peru RUC, AWS key IDs) and `yr scan --scan-archives` for Office and ZIP documents.
+2. **RabbitDLP** ([`dlp/`](dlp/README.md)) — an endpoint DLP agent for Windows, macOS and Linux that uses the engine to find credentials, personal data and registered documents, encrypts sensitive files that reach a USB drive or a sync folder, controls USB storage on Windows, and reports redacted events to Wazuh.
 
-> **Project status:** Ferrispector is an early-stage fork. Its underlying packages, command-line executable (`yr`), and portions of its documentation still use YARA-X naming. Ferrispector is not a separately published crate or a new detection engine at this stage.
+> **Project status:** the engine tracks upstream YARA-X releases and runs the upstream test suite in CI. RabbitDLP is a **pilot**: it detects and neutralizes data on some channels but does not yet block every exfiltration path before it happens. Read [docs/dlp/STATUS.md](docs/dlp/STATUS.md) for the evidence and gaps, and [docs/dlp/ROADMAP.md](docs/dlp/ROADMAP.md) for the plan to an enterprise product. The crates, the `yr` executable and parts of the documentation still use YARA-X naming.
 
 ## Capabilities
 
-The inherited YARA-X codebase provides:
+Inherited from YARA-X:
 
 - **Flexible pattern matching** — text strings, binary signatures, regular expressions, and logical conditions.
-- **Rule-based inspection** — reusable signatures with metadata, tags, and expressive matching logic.
 - **Command-line tooling** — scan targets, compile rules, check syntax, and format rules.
-- **Rust-first implementation** — a systems-language foundation designed for performance and memory safety.
-- **Integration surfaces** — source components for a Rust library, C API, Python bindings, and WebAssembly.
-- **Security workflows** — a foundation for malware triage, file inspection, and detection engineering.
+- **Integration surfaces** — Rust library, C API, Python bindings, and WebAssembly.
 
-These are capabilities inherited from YARA-X; they should not be interpreted as Ferrispector-specific enhancements.
+Added by Ferrispector:
+
+- **`dlp` module** — `dlp.luhn`, `dlp.ruc_valid`, `dlp.aws_key_id`, `dlp.printable_ratio` to confirm that a match is a real identifier. See [docs/dlp/DLP-MODULE.md](docs/dlp/DLP-MODULE.md).
+- **Archive scanning** — `yr scan --scan-archives` scans ZIP-based documents entry by entry, with XML converted to text and zip-bomb limits.
+- **RabbitDLP endpoint agent** — detection in approved folders, exact-fingerprint quarantine, encrypt-on-egress (age), USB control, auto-update, graphical installers, Wazuh rules. See [dlp/README.md](dlp/README.md).
+
+| RabbitDLP channel | Today |
+| --- | --- |
+| USB on Windows and Linux | Sensitive copies are encrypted after they land; Windows can also make USB read-only or blocked |
+| Cloud sync folders on Windows | Encrypted after they land, if configured |
+| Exchange Online mail | Transport rules block credentials server side (not yet in the SOC queue) |
+| Browser uploads | Site blocking through browser policies only |
+| Outlook attachment on the endpoint, desktop messaging apps, SMB, clipboard, print, macOS egress | **Not covered yet** |
+
+## Downloads
+
+RabbitDLP packages and installers are published on [GitHub Releases](https://github.com/CyberStill-GmbH/ferrispector/releases) under `rabbitdlp-v*` tags (no release has been cut yet), with `SHA256SUMS`, a CycloneDX SBOM and build provenance. Verify before installing:
+
+```bash
+sha256sum --ignore-missing -c SHA256SUMS
+gh attestation verify RabbitDLP-Setup-linux-x64.run -R CyberStill-GmbH/ferrispector
+```
+
+Installers are not code-signed yet. See [docs/dlp/RELEASING.md](docs/dlp/RELEASING.md).
 
 ## Getting started
 
@@ -102,13 +124,13 @@ A match indicates that the file contains at least one of the patterns defined in
 | `capi/` | C integration layer |
 | `py/` | Python bindings |
 | `js-wasm/` | JavaScript / WebAssembly integration |
-| `docs/` | Documentation source |
+| `dlp/` | RabbitDLP: endpoint agent, encryption helper, tests, Wazuh/M365/browser integrations |
+| `docs/dlp/` | RabbitDLP status, architecture, roadmap, releasing and migration |
+| `docs/` | Module developer guide |
 
 ## Project direction
 
-Ferrispector is intended as a practical base for security-focused inspection workflows. Potential areas of independent development include improved analyst ergonomics, rule-management tooling, and integration with endpoint or SOC detection pipelines.
-
-**These are directions under consideration, not features claimed to be implemented.** Changes and milestones will be tracked in this repository as they are developed.
+The goal is an enterprise-grade, auditable endpoint DLP on an open engine: one classifier shared by the endpoint agent, an Outlook add-in and a browser extension; enforcement before the write on each OS (or Microsoft Purview where it is already licensed); managed exceptions; tenant key custody; and signed, attested releases. The phases and exit criteria are in [docs/dlp/ROADMAP.md](docs/dlp/ROADMAP.md). Items there are plans, not shipped features, until [docs/dlp/STATUS.md](docs/dlp/STATUS.md) says otherwise.
 
 ## Fork author and maintainer
 

@@ -1,0 +1,106 @@
+# RabbitDLP: capability status and production readiness
+
+Assessment date: 2026-12-17. Source: `b89-secops` at `94ca3656` plus its uncommitted working
+tree of that day, and this repository at branch `rabbitdlp/consolidate`.
+
+## Verdict
+
+**RabbitDLP is not a finished DLP product.** It is a working, well-tested *pilot* of an endpoint
+DLP agent that:
+
+- detects credentials, optional personal identifiers and exact copies of registered documents
+  in folders an administrator approved;
+- makes a sensitive file **unreadable after it lands** on a USB drive (Windows and Linux) or in
+  a configured egress folder such as a OneDrive sync folder (Windows), by replacing it with an
+  [age](https://age-encryption.org)-encrypted copy only the company can open;
+- can make removable storage read-only or blocked on Windows;
+- reports everything to Wazuh with redacted events (no paths, no content).
+
+It does **not** yet stop a file *before* it leaves through every channel. In particular it does
+not block an Outlook attachment on the endpoint, browser uploads by content, desktop messaging
+apps, SMB shares, printing or the clipboard. None of the enforcement has been proven on
+physical hardware or in a production Microsoft 365 tenant, and the installers are unsigned.
+
+The rest of this page is the evidence for that verdict.
+
+## What "complete" means here
+
+An enterprise endpoint DLP is usually judged on six capabilities. RabbitDLP today:
+
+| Capability | Status | Notes |
+|---|---|---|
+| Content classification | **Partial** | YARA-X rules (6 credential detectors on by default, 8 opt-in), exact SHA-256 fingerprints. No OCR, no exact data match (EDM), no partial document fingerprinting in the agent. |
+| Channel coverage | **Partial** | USB and sync folders only; see the channel matrix. |
+| Prevention mode | **Post-write** | The file is encrypted seconds after it is written to the destination. A commercial agent with a file-system filter driver denies the write instead. |
+| Central policy | **Done (control plane in b89-secops)** | Revisioned policy with compare-and-swap, acknowledgement per endpoint, per-group policy (migration ready, UI uncommitted). |
+| Incident workflow | **Done for SIEM** | Wazuh rules 101110-101129, B89 SOC queue, P1 for encrypt/failed-to-encrypt. Mail alerts go to a mailbox, not the SOC queue. |
+| Fleet operations | **Mostly done** | Graphical installers, enrollment tokens, per-endpoint credential, auto-update, diagnostics, uninstall with quarantine preservation. Unsigned, no MDM packages. |
+
+## Channel matrix
+
+| Channel | Detects | Keeps the data unreadable or blocked | Alert | Proven where |
+|---|---|---|---|---|
+| USB, Windows | Yes | Yes: encrypts the copy; or read-only / block via local policy | P1 (101126/101127) | Real agent in CI, no physical USB |
+| USB, Linux | Yes | Yes: encrypts the copy (fanotify close-write) | P1 | Loop-mounted removable disk in CI |
+| USB, macOS | Only watched folders | **No** | Finding | - |
+| Cloud sync folder, Windows (OneDrive, Dropbox client) | Yes, if configured as egress root | Yes: encrypts the copy | P1 | CI with a synthetic folder |
+| Cloud sync folder, macOS/Linux | Only watched folders | **No** | Finding | - |
+| Outlook / Exchange Online mail | Yes, Exchange transport rules (credential patterns) | Yes in `Block` mode, server side | Mailbox report, **not** SOC queue | Simulated cmdlets only; never run in a tenant |
+| Outlook attachment on the endpoint (real time) | No | **No** | - | - |
+| Browser upload (WhatsApp Web, Telegram Web, Drive, Dropbox, WeTransfer, Mega) | No | Site block through browser policies (Edge, Chrome, Brave, Firefox) | None | Temporary registry branch in CI; never applied to a fleet |
+| WhatsApp / Telegram desktop apps | No | **No** (AppLocker/WDAC suggested, not shipped) | - | - |
+| SMB network share | No | **No** | - | - |
+| Password-protected ZIP/Office/PDF, RAR, 7z to an egress point | Only that it left | No | 101129 | CI |
+| Scanned PDF or image | No | **No** (no OCR) | - | - |
+| Clipboard, printing, Bluetooth, screen capture | No | **No** | - | - |
+
+## What is proven, and how
+
+| Evidence | Method | Does not cover |
+|---|---|---|
+| 54 Python unit tests: agent, package contract, installers, updater | `python -m unittest discover -s dlp/tests` | Real hosts |
+| Wazuh rules | `wazuh-logtest` against Wazuh Manager 4.14.8 in a container (52 events) | Events from a real endpoint |
+| Detection quality | Corpus of 55 synthetic cases, accepted matrix: 43 pass, 7 known gaps | The SOC has not formally accepted the matrix |
+| Windows encryption | Real agent from a built package, unprivileged | Physical USB, elevated install, Explorer/Office copy paths |
+| Linux encryption | systemd package in a container, FAT and ext4 loop disks | Desktop automount |
+| Database migration | Temporary PostgreSQL 18 | Production database |
+| Mail rules | Offline test with simulated Exchange cmdlets | A tenant |
+
+## Gaps that block a production claim
+
+1. **No pre-write blocking.** Encryption happens after the destination received the plaintext.
+   On flash media, old blocks can survive; a cloud client can upload the plaintext version
+   before it is replaced.
+2. **Channels without any control:** endpoint mail client, desktop messaging, SMB, clipboard,
+   print, OCR content, macOS egress.
+3. **Mail alerts bypass the SOC queue** (Exchange sends a report to a mailbox).
+4. **No managed temporary exception** (admin-granted, time-bound, per device/document/channel).
+5. **Detection depth:** document fingerprinting of converted documents (PDF to DOCX) exists as
+   a tested library but is not wired into the agent or console. No EDM, no OCR.
+6. **Supply chain:** installers and scripts are unsigned (Authenticode, Apple Developer ID,
+   notarization). Packages pinned the upstream YARA-X binary instead of an engine built and
+   attested from this repository; this branch adds that path, but no release has been cut yet.
+7. **Field evidence:** no physical USB test, no elevated Windows install on a clean host, no
+   macOS build host, no tenant deployment, no pilot with real users.
+8. **Agent tamper resistance:** the agent runs as a scheduled task or service that a local
+   administrator can stop; there is no self-protection or tamper alert beyond heartbeat loss
+   (101118).
+
+## Licensing reality check
+
+- RabbitDLP itself needs no Microsoft 365 add-on. The Exchange transport rules work with
+  Business Standard, Business Premium, E3 and E5.
+- Microsoft Purview Endpoint DLP (pre-write blocking for USB, network share, cloud upload,
+  clipboard and print on Windows/macOS) needs E5, E5 Compliance or Business Premium with the
+  relevant add-on. If the organization already holds such a license, Purview is the faster path
+  to blocking those channels; RabbitDLP then adds the SOC workflow, custom YARA detections and
+  Linux coverage. See [ROADMAP.md](ROADMAP.md) for how both paths are planned.
+- Encrypting credentials at rest (KeePassXC, Vaultwarden, OpenBao) remains the cheapest
+  control for the "credentials file" scenario and complements any DLP.
+
+## Where to go next
+
+- [ARCHITECTURE.md](ARCHITECTURE.md): how the pieces fit, current and target.
+- [ROADMAP.md](ROADMAP.md): the phased plan to an enterprise-grade product with exit criteria.
+- [RELEASING.md](RELEASING.md): how packages are built and published on GitHub Releases.
+- [MIGRATION.md](MIGRATION.md): what moved from `b89-secops` and the cut-over steps.

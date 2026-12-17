@@ -26,7 +26,9 @@ members = [
     "py",
     "ls",
 ]
-exclude = ["examples/custom-module"]
+# dlp/protect is the RabbitDLP encryption helper: it ships its own Cargo.lock and is built
+# by .github/workflows/rabbitdlp.yaml and rabbitdlp-release.yaml.
+exclude = ["examples/custom-module", "dlp/protect"]
 resolver = "3"
 
 
