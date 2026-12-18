@@ -78,6 +78,25 @@
   {
     "additionalTextEdits": [
       {
+        "newText": "import \"dlp\"\n",
+        "range": {
+          "end": {
+            "character": 0,
+            "line": 0
+          },
+          "start": {
+            "character": 0,
+            "line": 0
+          }
+        }
+      }
+    ],
+    "kind": 9,
+    "label": "dlp"
+  },
+  {
+    "additionalTextEdits": [
+      {
         "newText": "import \"dotnet\"\n",
         "range": {
           "end": {
