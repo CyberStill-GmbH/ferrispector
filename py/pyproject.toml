@@ -5,7 +5,8 @@ build-backend = "maturin"
 [project]
 name = "yara-x"
 description = "Python bindings for YARA-X"
-dynamic = ["version"]
+# The workspace version 1.24.0-b89.1 is not PEP 440; keep this in step with Cargo.toml.
+version = "1.24.0+b89.1"
 requires-python = ">=3.9"
 readme = "README.md"
 keywords = ["pattern-matching", "cybersecurity", "forensics", "malware", "yara"]

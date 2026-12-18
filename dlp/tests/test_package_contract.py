@@ -296,6 +296,8 @@ class EngineIdentityTests(unittest.TestCase):
         version = next(line.split("=", 1)[1].strip().strip('"') for line in workspace.splitlines()
                        if line.startswith("version"))
         self.assertEqual(version, contract.FORK_ENGINE_VERSION)
+        pyproject = (FERRISPECTOR.parents[1] / "py" / "pyproject.toml").read_text(encoding="utf-8")
+        self.assertIn(f'version = "{version.replace("-", "+", 1)}"', pyproject)
 
     def test_windows_contract_pins_the_same_engines(self):
         script = (FERRISPECTOR / "rabbitdlp-package-contract.ps1").read_text(encoding="utf-8-sig")
