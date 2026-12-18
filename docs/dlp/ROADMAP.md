@@ -146,7 +146,7 @@ Decisions are Architecture Decision Records. The index, including status, is
 | [0004](adr/0004-privacy-preserving-telemetry.md) | No paths or content in events; personal-data rules off by default. |
 | [0005](adr/0005-pinned-engines-and-fork-releases.md) | Contract pins YARA-X CLI 1.24.0 and Ferrispector CLI 1.24.0-b89.1; releases build the fork. |
 | [0006](adr/0006-supply-chain-releases.md) | SHA256SUMS, CycloneDX SBOM, provenance attestation, SHA-pinned actions; signing hook, signing pending. |
-| [0007](adr/0007-wazuh-event-transport.md) | Wazuh ships events; rule ids 101110-101139 are reserved. |
+| [0007](adr/0007-wazuh-event-transport.md) | Wazuh ships events; rule ids 101110-101159 are reserved. Existing ids are not renumbered. |
 | [0008](adr/0008-prevention-strategy.md) | Purview where licensed, native hooks otherwise, encrypt-on-egress as fallback. |
 | [0011](adr/0011-unified-rust-agent.md) | Proposed: one Rust agent embedding the engine. |
 | [0012](adr/0012-managed-exceptions.md) | Proposed: admin-only, time-bound, signed, offline-verifiable exceptions. |
@@ -156,3 +156,4 @@ Decisions are Architecture Decision Records. The index, including status, is
 | [0017](adr/0017-exact-data-match.md) | Salted `edm-v1` hashes. Off until the catalog enables them. Agents unwired. |
 | [0018](adr/0018-shingle-similarity.md) | `shingle-v1` similarity behind a feature flag. Not `text-v1`. |
 | [0019](adr/0019-ocr-optional.md) | OCR flag defaults off. No engine is wired. |
+| [0020](adr/0020-macos-endpoint-security.md) | Proposed: what Endpoint Security can deny before a write, the entitlement gap, encrypt-on-egress as fallback, and Wazuh ids 101140-101143 after the range expansion to 101159. |

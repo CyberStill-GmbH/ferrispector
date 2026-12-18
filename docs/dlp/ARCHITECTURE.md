@@ -46,7 +46,7 @@ flowchart LR
     A --> Q
     A --> L
   end
-  WA[Wazuh agent] -->|JSON log| WM[Wazuh manager<br/>rules 101110-101129]
+  WA[Wazuh agent] -->|JSON log| WM[Wazuh manager<br/>rules 101110-101129, 101140-101143]
   L --> WA
   WM --> IX[(Wazuh indexer)] --> SOC[B89 ingestion + SOC queue]
   A <-->|HTTPS: enroll, policy, ack, heartbeat, update| API[B89 control plane API]
@@ -120,8 +120,9 @@ or content.**
 | `file_protection` | 101126, failed 101127 | File encrypted on egress / left unencrypted |
 | `protection_unavailable` | 101128 | Encryption enabled but not working |
 | `egress_unreadable` | 101129 | Password-protected or RAR/7z file left |
+| `macos_channel_control` | 101140 / 101141 / 101142 / 101143 | macOS USB or egress: detected, blocked, allowed by exception, encrypted |
 
-Rule IDs 101110-101139 are reserved for RabbitDLP.
+Rule IDs 101110-101159 are reserved for RabbitDLP.
 
 ### Trust boundaries and security properties
 
@@ -181,8 +182,10 @@ Key decisions behind the target:
    - Windows: a file-system minifilter (needs Microsoft attestation signing and an EV
      certificate) or, where licensed, Microsoft Purview Endpoint DLP with RabbitDLP consuming
      its alerts.
-   - macOS: an Endpoint Security system extension (`AUTH_OPEN`, `AUTH_RENAME`, `AUTH_CLONE`
-     events), which needs Apple's ES entitlement and notarization.
+   - macOS: an Endpoint Security system extension (`AUTH_OPEN`, `AUTH_CREATE`, `AUTH_COPYFILE`,
+     `AUTH_CLONE`, `AUTH_RENAME`, `AUTH_TRUNCATE`), which needs Apple's ES entitlement and
+     notarization. The control, modes, and simulator live in `dlp/endpoint/macos_prewrite.py`.
+     A live deny without that entitlement is not proven ([ADR 0020](adr/0020-macos-endpoint-security.md)).
    - Linux: fanotify permission events (`FAN_OPEN_PERM`) to deny opening classified files for
      egress, and USBGuard/udisks policy for removable media.
 3. **Channel agents where the file never touches a destination disk.** An Outlook add-in with
