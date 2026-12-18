@@ -1,7 +1,10 @@
 # RabbitDLP endpoint policy
 
 `starter-credentials.yar` is the versioned YARA-X policy shipped in every package (compiled to
-`dlp-rules.yarc`). Status: `pilot`. Rules compile and are covered by a synthetic corpus, but
+`dlp-rules.yarc`). `validated-identifiers.yar` is compiled into that same file only when the
+package engine is Ferrispector CLI; upstream YARA-X cannot compile `import "dlp"`. The package
+manifest records `policySources` and `compiledRuleIds` so an agent can see which file was
+included. Status: `pilot`. Rules compile and are covered by a synthetic corpus, but
 each must be approved by Data Security before it is enabled on endpoints. No real data is used
 in tests.
 
@@ -22,12 +25,16 @@ in tests.
 | B89-DLP-PII-001 | `B89_PII_PERU_DNI_CONTEXTUAL` | Medium | Eight digits near a DNI label | Off |
 | B89-DLP-PII-002 | `B89_PII_PERU_RUC_CONTEXTUAL` | Medium | Eleven digits near a RUC label | Off |
 | B89-DLP-PII-003 | `B89_PII_EIGHT_DIGITS` | Medium | Exactly eight ASCII digits, with or without a label | Off |
+| B89-DLP-PII-004 | `B89_PII_PAYMENT_CARD_LUHN` | Medium | Payment card number (13–19 digits) that passes Luhn | Off |
+| B89-DLP-PII-005 | `B89_PII_PERU_RUC_VALID` | Medium | Peru RUC with prefix 10/15/17/20 and a valid check digit | Off |
+| B89-DLP-CRED-011 | `B89_CRED_AWS_ACCESS_KEY_ID` | High | AWS access key ID (known prefix and base32) | Off |
 | B89-DLP-FP-001 | `B89_DLP_EXACT_FILE_FINGERPRINT` | High | Exact SHA-256 in the corporate catalog | Always available |
 
 High severity means a credential-shaped value was found; it does not prove the credential is
 live, belongs to the organization or leaked. The analyst validates context and rotates or
-revokes through the provider. Personal-data rules (DNI, RUC, eight digits) require Privacy
-approval; the eight-digit rule also matches dates and codes.
+revokes through the provider. Personal-data rules (DNI, RUC, eight digits, payment cards)
+require Privacy approval; the eight-digit rule also matches dates and codes. Card numbers and
+validated RUC are personal or financial data and stay off until Privacy accepts them.
 
 Rules see the bytes visible to YARA-X. The encryption helper additionally extracts text from
 Word, Excel, PowerPoint, ZIP and text PDFs. Scanned PDFs and images have no text and are not
@@ -35,8 +42,13 @@ analyzed.
 
 The engine in this repository also provides the `dlp` module (`dlp.luhn`, `dlp.ruc_valid`,
 `dlp.aws_key_id`, `dlp.printable_ratio`) to validate matches and reduce false positives; see
-[docs/dlp/DLP-MODULE.md](../../../docs/dlp/DLP-MODULE.md). The starter policy does not use it
-yet, so packages built with the upstream engine keep working.
+[docs/dlp/DLP-MODULE.md](../../../docs/dlp/DLP-MODULE.md). Those calls live in
+`validated-identifiers.yar`. A Ferrispector CLI package compiles them; an upstream YARA-X
+package does not, and its manifest lists only `starter-credentials.yar`. The three rules are
+opt-in: the console enables them through `extendedEnabledRuleIds` (not the default-on list).
+On a package that did not compile them, the agent accepts the id, does not scan for it, and
+reports it in `unavailableRuleIds` on the policy acknowledgement. Decision:
+[ADR-0009](../../../docs/dlp/adr/0009-validator-rules-require-ferrispector-engine.md).
 
 ## Fingerprint catalog
 

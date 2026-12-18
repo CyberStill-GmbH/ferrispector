@@ -4,7 +4,7 @@ Scope: RabbitDLP product `1.3.0` on the Ferrispector engine `1.24.0-b89.1`, as i
 
 Identifiers are `FR-<area>-<nnn>`: `DET` detection, `POL` policy, `CHN` channels, `ENC` encryption, `EVT` telemetry, `FLT` fleet operations, `PKG` packaging, `INT` integrations. Priority is MoSCoW. Status is `Implemented` (behavior and a check in this repo), `Partial` (code exists, the check covers only part of the statement, or the proof stops short of a real host or tenant), or `Planned` (not in the tree). Verification lists repo-relative tests or scripts, the literal `field test`, or `-` when nothing in this repo checks it yet.
 
-Two rows are reserved for work other changes are adding now. They stay `Planned` with verification `-` until that work lands: `FR-DET-010` (validator-backed rules) and `FR-DET-011` (`rabbitdlp-protect fingerprint`).
+`FR-DET-011` (`rabbitdlp-protect fingerprint`) stays `Planned` with verification `-` until that work lands. `FR-DET-010` is the validator-backed rules in [ADR 0009](../adr/0009-validator-rules-require-ferrispector-engine.md).
 
 ## FR-DET detection
 
@@ -19,7 +19,7 @@ Two rows are reserved for work other changes are adding now. They stay `Planned`
 | FR-DET-007 | The agent shall extract visible text from Office, PDF, and ZIP documents with `rabbitdlp-protect extract-text` (ZIP nested to three levels) and shall scan that text with the compiled policy. | Must | Implemented | `dlp/tests/test-ferrispector-protection.ps1`, `dlp/protect/src/extract.rs` | 0 |
 | FR-DET-008 | The agent shall not pass `--scan-archives` to `yr`. Archive text for the agent comes from `rabbitdlp-protect`. | Must | Partial | `dlp/endpoint/ferrispector.py`, `dlp/endpoint/ferrispector.ps1` | 0 |
 | FR-DET-009 | The Ferrispector engine shall expose `dlp.luhn`, `dlp.ruc_valid`, `dlp.aws_key_id`, and `dlp.printable_ratio` to rules compiled by this repository's `yr`. | Must | Implemented | `lib/src/modules/dlp.rs`, `.github/workflows/rabbitdlp.yaml` | 0 |
-| FR-DET-010 | The package shall include opt-in rules that call `dlp.luhn` for payment-card numbers, `dlp.ruc_valid` for a Peru RUC check digit, and `dlp.aws_key_id` for an AWS access key ID shape, and those rules shall be compiled only when the package engine is Ferrispector CLI. | Should | Planned | `-` | 3 |
+| FR-DET-010 | The package shall include opt-in rules that call `dlp.luhn` for payment-card numbers, `dlp.ruc_valid` for a Peru RUC check digit, and `dlp.aws_key_id` for an AWS access key ID shape, and those rules shall be compiled only when the package engine is Ferrispector CLI. | Should | Implemented | `dlp/tests/test_validated_detections.py`, `dlp/tests/run-dlp-corpus.py` | 3 |
 | FR-DET-011 | `rabbitdlp-protect fingerprint` shall emit a `text-v1` document digest that is bit-exact with the Python reference in `dlp/endpoint/document_fingerprint`. | Should | Planned | `-` | 3 |
 | FR-DET-012 | A text fingerprint library shall recognize the same normalized text in a text PDF and a DOCX (`text-v1`) without sending document bytes off the host. Wiring that digest into the agent and the console is not done. | Should | Partial | `dlp/endpoint/document_fingerprint/test_fingerprint.py` | 3 |
 | FR-DET-013 | When policy enables it, the agent shall quarantine only an exact SHA-256 catalog match, shall verify the hash before and after the copy, shall refuse when the store or free space is below the configured floor, and shall not delete quarantine evidence to make room. | Must | Partial | `dlp/tests/test_ferrispector_telemetry.py`, `dlp/endpoint/ferrispector.py`, `dlp/endpoint/rabbitdlp-quarantine.ps1` | 0 |
@@ -27,7 +27,7 @@ Two rows are reserved for work other changes are adding now. They stay `Planned`
 | FR-DET-015 | The agent shall offer partial-document similarity for edited copies behind a feature flag. | Could | Planned | `-` | 3 |
 | FR-DET-016 | The agent shall offer optional OCR for images and scanned PDFs, off unless policy turns it on. | Could | Planned | `-` | 3 |
 
-Personal-data rules other than the eight-digit rule (`B89_PII_PERU_DNI_CONTEXTUAL`, `B89_PII_PERU_RUC_CONTEXTUAL`) are also absent from `DEFAULT_RULES` in both agents. Only the eight-digit rule has a test that it stays off and is acknowledged when extended (`FR-DET-005`). The starter policy does not call the `dlp` module (`FR-DET-009`); `FR-DET-010` is that missing policy.
+Personal-data rules other than the eight-digit rule (`B89_PII_PERU_DNI_CONTEXTUAL`, `B89_PII_PERU_RUC_CONTEXTUAL`, `B89_PII_PAYMENT_CARD_LUHN`, `B89_PII_PERU_RUC_VALID`) are also absent from `DEFAULT_RULES` in both agents. Only the eight-digit rule has a test that it stays off and is acknowledged when extended (`FR-DET-005`). The starter policy does not call the `dlp` module (`FR-DET-009`). `FR-DET-010` compiles those calls from `validated-identifiers.yar` only for Ferrispector CLI, and the new rules stay off until a policy enables them.
 
 ## FR-POL policy
 
