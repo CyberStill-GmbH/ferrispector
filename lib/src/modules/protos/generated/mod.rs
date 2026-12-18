@@ -5,6 +5,7 @@ pub mod console;
 pub mod crx;
 pub mod cuckoo;
 pub mod dex;
+pub mod dlp;
 pub mod dotnet;
 pub mod elf;
 pub mod filetypes;

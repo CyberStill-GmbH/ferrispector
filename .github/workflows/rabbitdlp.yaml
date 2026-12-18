@@ -1,0 +1,166 @@
+name: RabbitDLP
+
+on:
+  pull_request:
+    paths:
+      - 'dlp/**'
+      - 'docs/dlp/**'
+      - 'README.md'
+      - 'lib/src/modules/dlp.rs'
+      - 'cli/src/commands/archive.rs'
+      - 'cli/src/commands/scan.rs'
+      - 'Cargo.toml'
+      - '.github/workflows/rabbitdlp.yaml'
+  push:
+    branches: [main, 'b89/**', 'rabbitdlp/**']
+    paths:
+      - 'dlp/**'
+      - 'docs/dlp/**'
+      - 'README.md'
+      - 'lib/src/modules/dlp.rs'
+      - 'cli/src/commands/archive.rs'
+      - 'cli/src/commands/scan.rs'
+      - 'Cargo.toml'
+      - '.github/workflows/rabbitdlp.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rabbitdlp-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  agent-and-packaging:
+    name: Agent, contract and installers (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.12'
+      - name: Document fingerprint extractor (pinned pypdf)
+        run: python -m pip install --require-hashes -r dlp/endpoint/document_fingerprint/requirements.txt
+      - name: Unit tests (agent, package contract, installers, updater)
+        run: python -m unittest discover -s dlp/tests -p "test_*.py" -v
+      - name: Text fingerprint vectors (Python text-v1)
+        run: |
+          python -m pip install --require-hashes -r dlp/endpoint/document_fingerprint/requirements.txt
+          python -B -m unittest discover -s dlp/endpoint/document_fingerprint -v
+      - name: Wazuh rule fixtures (offline)
+        run: python dlp/tests/validate-dlp-fixtures.py
+
+  wazuh-logtest:
+    name: Wazuh rules in a real manager
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Start isolated Wazuh Manager 4.14.8
+        run: >-
+          docker run --detach --rm --name rabbitdlp-wazuh-test
+          --ulimit nofile=458752:458752
+          --volume "${GITHUB_WORKSPACE}/dlp/integrations/wazuh/rules/rabbitdlp_rules.xml:/var/ossec/etc/rules/rabbitdlp_rules.xml:ro"
+          wazuh/wazuh-manager:4.14.8
+      - name: Rule syntax and frequency rules in wazuh-logtest
+        run: |
+          docker exec rabbitdlp-wazuh-test /var/ossec/bin/wazuh-control start || true
+          ready=false
+          for attempt in $(seq 1 60); do
+            if docker exec rabbitdlp-wazuh-test /var/ossec/bin/wazuh-control status 2>/dev/null | grep -q 'wazuh-analysisd is running'; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          test "$ready" = true
+          docker exec rabbitdlp-wazuh-test /var/ossec/bin/wazuh-analysisd -t
+          tr -d '\r' < dlp/tests/dlp-logtest-cases.jsonl \
+            | docker exec -i rabbitdlp-wazuh-test /var/ossec/bin/wazuh-logtest > "$RUNNER_TEMP/dlp-logtest.txt" 2>&1 || true
+          python3 dlp/tests/check-logtest.py "$RUNNER_TEMP/dlp-logtest.txt" dlp/tests/dlp-logtest-expected.txt
+
+  corpus-with-fork-engine:
+    name: Detection corpus with the Ferrispector engine
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@6c977a6ca4077a0ceb28ffbe03f59d46e9ac8772
+        with:
+          toolchain: stable
+      - name: Build yr from this repository
+        run: cargo build --locked --release --bin yr
+      - name: dlp module and archive scanning smoke test
+        run: |
+          printf 'card 4111 1111 1111 1111\n' > "$RUNNER_TEMP/card.txt"
+          cat > "$RUNNER_TEMP/luhn.yar" <<'YAR'
+          import "dlp"
+          rule card { strings: $n = /\b[0-9]{4}( [0-9]{4}){3}\b/ condition: for any i in (1..#n): (dlp.luhn(@n[i], !n[i])) }
+          YAR
+          ./target/release/yr scan "$RUNNER_TEMP/luhn.yar" "$RUNNER_TEMP/card.txt" | grep -q '^card '
+      - name: Corpus matrix and promotion gate
+        env:
+          RABBITDLP_FORK_YR: target/release/yr
+        run: |
+          python3 -m unittest discover -s dlp/tests -p "test_validated_detections.py" -v
+          python3 dlp/tests/run-dlp-corpus.py --engine yr --yr target/release/yr --require-engine --out "$RUNNER_TEMP/dlp-corpus"
+          python3 dlp/tests/dlp-promotion-gate.py --require-engine --matrix "$RUNNER_TEMP/dlp-corpus/matrix.json"
+          cat "$RUNNER_TEMP/dlp-corpus/matrix.md" >> "$GITHUB_STEP_SUMMARY"
+
+  protect-windows:
+    name: Encrypt-on-egress (Windows)
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test and build the encryption module
+        working-directory: dlp/protect
+        shell: pwsh
+        run: |
+          cargo test --locked
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo build --release --locked
+          exit $LASTEXITCODE
+      - name: End-to-end test with the real agent
+        shell: powershell
+        run: |
+          & dlp/endpoint/build-windows-package.ps1 -Architecture x64 -OutputPath "$env:RUNNER_TEMP/rabbitdlp.zip" -ProtectBinaryPath dlp/protect/target/release/rabbitdlp-protect.exe
+          Expand-Archive "$env:RUNNER_TEMP/rabbitdlp.zip" "$env:RUNNER_TEMP/rabbitdlp"
+          & dlp/tests/test-ferrispector-protection.ps1 -PackageDirectory "$env:RUNNER_TEMP/rabbitdlp"
+      - name: Exchange mail rules (offline, simulated cmdlets)
+        shell: powershell
+        run: ./dlp/integrations/m365-exchange/test-exchange-dlp-rules.ps1
+      - name: Browser egress block (temporary registry branch)
+        shell: powershell
+        run: ./dlp/integrations/windows-egress-channels/test-browser-egress-block.ps1
+
+  protect-linux:
+    name: Encrypt-on-egress (Linux, loop removable drive)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the encryption module and the package
+        run: |
+          (cd dlp/protect && cargo test --locked && cargo build --release --locked)
+          sh dlp/endpoint/build-unix-package.sh x64 "$RUNNER_TEMP/rabbitdlp.zip" dlp/protect/target/release/rabbitdlp-protect
+          unzip -q "$RUNNER_TEMP/rabbitdlp.zip" -d "$RUNNER_TEMP/rabbitdlp"
+      - name: Encrypt what is copied to a removable drive
+        working-directory: dlp/tests
+        run: sudo RABBITDLP_PACKAGE="$RUNNER_TEMP/rabbitdlp" python3 -m unittest test_linux_egress_protection -v

@@ -1537,3 +1537,241 @@ fn symlinked_rules_in_directory_are_compiled() {
         .stdout(predicate::str::contains("marker sample.txt"))
         .stderr("");
 }
+
+/// Creates a ZIP file at `path` with the given `(name, data, deflated)`
+/// entries.
+fn write_zip(path: &std::path::Path, entries: &[(&str, &[u8], bool)]) {
+    use std::io::Write;
+    use zip::CompressionMethod;
+    use zip::write::SimpleFileOptions;
+
+    let mut zip = zip::ZipWriter::new(std::fs::File::create(path).unwrap());
+    for (name, data, deflated) in entries {
+        let method = if *deflated {
+            CompressionMethod::Deflated
+        } else {
+            CompressionMethod::Stored
+        };
+        zip.start_file(
+            *name,
+            SimpleFileOptions::default()
+                .compression_method(method)
+                .large_file(false),
+        )
+        .unwrap();
+        zip.write_all(data).unwrap();
+    }
+    zip.finish().unwrap();
+}
+
+/// Returns a ZIP file in memory with the given entries.
+fn zip_bytes(entries: &[(&str, &[u8], bool)]) -> Vec<u8> {
+    let temp_dir = TempDir::new().unwrap();
+    let path = temp_dir.path().join("tmp.zip");
+    write_zip(&path, entries);
+    std::fs::read(path).unwrap()
+}
+
+const RUC_RULE: &str = r#"
+import "dlp"
+rule peru_ruc {
+  strings:
+    $n = /\b(10|15|17|20)[0-9]{9}\b/
+  condition:
+    for any i in (1..#n): (dlp.ruc_valid(@n[i], !n[i]))
+}
+"#;
+
+const DOCUMENT_XML: &[u8] = br#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t xml:space="preserve">RUC del proveedor: 2010</w:t></w:r><w:r><w:rPr><w:b/></w:rPr><w:t>0070970</w:t></w:r></w:p><w:p><w:r><w:t>Fin &amp; firma</w:t></w:r></w:p></w:body></w:document>"#;
+
+fn ndjson_paths(stdout: &[u8]) -> Vec<(String, Vec<String>)> {
+    String::from_utf8_lossy(stdout)
+        .lines()
+        .map(|line| {
+            let v: serde_json::Value = serde_json::from_str(line).unwrap();
+            let rules = v["rules"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|r| r["identifier"].as_str().unwrap().to_string())
+                .collect();
+            (v["path"].as_str().unwrap().to_string(), rules)
+        })
+        .collect()
+}
+
+#[test]
+fn scan_archives_docx_split_runs() {
+    let temp_dir = TempDir::new().unwrap();
+    let rules_file = temp_dir.child("rules.yar");
+    rules_file.write_str(RUC_RULE).unwrap();
+
+    let docx = temp_dir.child("report.docx");
+    write_zip(
+        docx.path(),
+        &[
+            ("[Content_Types].xml", br#"<?xml version="1.0"?><Types/>"#, true),
+            ("word/document.xml", DOCUMENT_XML, true),
+        ],
+    );
+
+    // Without --scan-archives the compressed content doesn't match.
+    Command::new(cargo_bin!("yr"))
+        .arg("scan")
+        .arg("--output-format=ndjson")
+        .arg(rules_file.path())
+        .arg(docx.path())
+        .assert()
+        .success()
+        .stdout("");
+
+    // NDJSON output, as used by RabbitDLP.
+    let output = Command::new(cargo_bin!("yr"))
+        .arg("scan")
+        .arg("--scan-archives")
+        .arg("--output-format=ndjson")
+        .arg("-s")
+        .arg("-m")
+        .arg("-g")
+        .arg(rules_file.path())
+        .arg(docx.path())
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+
+    let expected_path = format!("{}!word/document.xml", docx.path().display());
+    assert_eq!(
+        ndjson_paths(&output),
+        vec![(expected_path.clone(), vec!["peru_ruc".to_string()])]
+    );
+
+    let line: serde_json::Value = serde_json::from_slice(
+        String::from_utf8_lossy(&output).lines().next().unwrap().as_bytes(),
+    )
+    .unwrap();
+    assert_eq!(line["rules"][0]["strings"][0]["identifier"], "$n");
+    assert_eq!(line["rules"][0]["strings"][0]["match"], "20100070970");
+
+    // Text output, using the short flag.
+    Command::new(cargo_bin!("yr"))
+        .arg("scan")
+        .arg("-Z")
+        .arg(rules_file.path())
+        .arg(docx.path())
+        .assert()
+        .success()
+        .stdout(format!("peru_ruc {expected_path}\n"));
+}
+
+#[test]
+fn scan_archives_nested_zip() {
+    let temp_dir = TempDir::new().unwrap();
+    let rules_file = temp_dir.child("rules.yar");
+    rules_file.write_str(RUC_RULE).unwrap();
+
+    let deepest = zip_bytes(&[("deep.txt", b"RUC 20100070970", true)]);
+    let inner = zip_bytes(&[
+        ("secret.txt", b"RUC 20131899956", true),
+        ("deeper.zip", &deepest, false),
+    ]);
+
+    let outer = temp_dir.child("outer.zip");
+    write_zip(outer.path(), &[("inner.zip", &inner, false)]);
+
+    let output = Command::new(cargo_bin!("yr"))
+        .arg("scan")
+        .arg("--scan-archives")
+        .arg("--output-format=ndjson")
+        .arg(rules_file.path())
+        .arg(outer.path())
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("inner.zip!deeper.zip"))
+        .get_output()
+        .stdout
+        .clone();
+
+    // The entries of inner.zip are scanned, but the zip inside inner.zip is
+    // not expanded.
+    assert_eq!(
+        ndjson_paths(&output),
+        vec![(
+            format!("{}!inner.zip!secret.txt", outer.path().display()),
+            vec!["peru_ruc".to_string()]
+        )]
+    );
+}
+
+#[test]
+fn scan_archives_limits() {
+    let temp_dir = TempDir::new().unwrap();
+    let rules_file = temp_dir.child("rules.yar");
+    rules_file.write_str(RUC_RULE).unwrap();
+
+    // A highly compressible entry (ratio > 100) containing a valid RUC.
+    let mut bomb = vec![b'0'; 8 * 1024 * 1024];
+    bomb[..15].copy_from_slice(b"RUC 20100070970");
+    bomb[15] = b' ';
+
+    // An entry larger than the --archive-max-entry-size used below, stored
+    // without compression.
+    let mut big = b"RUC 20131899956 ".to_vec();
+    big.extend((0..4096).map(|i| b'a' + (i % 26) as u8));
+
+    let zip = temp_dir.child("limits.zip");
+    write_zip(
+        zip.path(),
+        &[
+            ("bomb.txt", &bomb, true),
+            ("big.txt", &big, false),
+            ("ok.txt", b"RUC 10467256781", false),
+        ],
+    );
+
+    let output = Command::new(cargo_bin!("yr"))
+        .arg("scan")
+        .arg("--scan-archives")
+        .arg("--archive-max-entry-size=1KB")
+        .arg("--output-format=ndjson")
+        .arg(rules_file.path())
+        .arg(zip.path())
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("bomb.txt"))
+        .stderr(predicate::str::contains("--archive-max-ratio"))
+        .stderr(predicate::str::contains("big.txt"))
+        .stderr(predicate::str::contains("--archive-max-entry-size"))
+        .get_output()
+        .stdout
+        .clone();
+
+    // The outer file matches too, because stored entries are not
+    // compressed, but no result is reported for the skipped entries.
+    assert_eq!(
+        ndjson_paths(&output),
+        vec![
+            (zip.path().display().to_string(), vec!["peru_ruc".to_string()]),
+            (
+                format!("{}!ok.txt", zip.path().display()),
+                vec!["peru_ruc".to_string()]
+            )
+        ]
+    );
+
+    // Only the first entry is scanned with --archive-max-entries=1, and the
+    // bomb is skipped, so nothing matches.
+    Command::new(cargo_bin!("yr"))
+        .arg("scan")
+        .arg("--scan-archives")
+        .arg("--archive-max-entries=1")
+        .arg("--output-format=ndjson")
+        .arg(rules_file.path())
+        .arg(zip.path())
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("--archive-max-entries"))
+        .stdout(predicate::str::contains("!").not());
+}

@@ -14,3 +14,8 @@
 *.toml text eol=lf
 *.md text eol=lf
 *.1 text eol=lf
+
+# RabbitDLP packages for macOS and Linux are built on Windows runners; scripts must stay LF.
+dlp/** text=auto eol=lf
+dlp/**/*.ps1 text eol=crlf
+dlp/**/*.iss text eol=crlf

@@ -232,6 +232,10 @@ magic-module = [
     "dep:magic"
 ]
 
+# The `dlp` module offers validators for data-loss prevention identifiers
+# (Luhn-valid card numbers, Peru RUC, AWS access key IDs, etc).
+dlp-module = []
+
 # The `math` module.
 math-module = []
 
@@ -291,6 +295,7 @@ default-modules = [
     "crx-module",
     "cuckoo-module",
     "dex-module",
+    "dlp-module",
     "dotnet-module",
     "elf-module",
     "lnk-module",

@@ -21,6 +21,11 @@
   },
   {
     "kind": 9,
+    "label": "dlp",
+    "preselect": true
+  },
+  {
+    "kind": 9,
     "label": "dotnet",
     "preselect": true
   },

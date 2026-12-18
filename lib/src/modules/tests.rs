@@ -194,6 +194,9 @@ fn test_module_names() {
     #[cfg(feature = "dex-module")]
     assert_eq!(names.next(), Some("dex"));
 
+    #[cfg(feature = "dlp-module")]
+    assert_eq!(names.next(), Some("dlp"));
+
     #[cfg(feature = "dotnet-module")]
     assert_eq!(names.next(), Some("dotnet"));
 
