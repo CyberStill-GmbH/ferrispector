@@ -1,7 +1,12 @@
-# ADR-0010: text-v1 fingerprint in rabbitdlp-protect
+# 0010. text-v1 fingerprint in rabbitdlp-protect
 
-- Status: accepted
-- Date: 2026-12-17
+## Status
+
+Accepted
+
+## Date
+
+2026-12-17
 
 ## Context
 
@@ -210,10 +215,9 @@ are.
 - OCR, binary `.doc`, headers and footers, and partial-document similarity stay
   out of scope.
 
-## Non-goals
+## Alternatives considered
 
-- Calling the command from `ferrispector.py`, `ferrispector.ps1`, or
-  `rabbitdlp-protect.ps1`.
-- A new event type, policy field, or console screen.
-- Replacing `extract-text`. That command still feeds YARA-X and is a different
-  walk (it reads every Office XML part and keeps line breaks).
+- **Call the Python library from the agent.** Rejected. The Windows agent has no Python runtime, and `rabbitdlp-protect` already ships on the endpoint.
+- **Add a second PDF stack to close the spacing gap in this change.** Rejected. The lockfile stays on pdf-extract. The gap is recorded above and has to be closed with Word and LibreOffice vectors before a match is enabled.
+- **Wire the command into the agent, the policy, and the console now.** Rejected. Registration and detection have to use the same extractor. `ferrispector.py`, `ferrispector.ps1`, and `rabbitdlp-protect.ps1` are unchanged. There is no new event type, policy field, or console screen.
+- **Replace `extract-text` with this walk.** Rejected. That command still feeds YARA-X. It reads every Office XML part and keeps line breaks.

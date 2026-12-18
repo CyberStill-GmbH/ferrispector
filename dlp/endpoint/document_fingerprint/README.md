@@ -13,7 +13,7 @@ called by the agent or the console yet. Shared vectors live in
 [`vectors/manifest.json`](vectors/manifest.json); both this suite and
 `cargo test --locked` in `dlp/protect` check them. The algorithm and the
 later wiring are described in
-[ADR-0010](../../../docs/dlp/adr/ADR-0010-text-v1-fingerprint.md).
+[ADR 0010](../../../docs/dlp/adr/0010-text-v1-fingerprint.md).
 
 Requires Python 3.10+ and the pinned pypdf. From this directory, in a dedicated environment:
 

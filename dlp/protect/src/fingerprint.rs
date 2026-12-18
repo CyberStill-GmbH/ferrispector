@@ -3,7 +3,7 @@
 //! Mismo algoritmo que `dlp/endpoint/document_fingerprint/fingerprint.py`: texto
 //! en orden, NFKC, casefold, espacios colapsados y SHA-256. El plan para
 //! enchufarlo al agente está en
-//! `docs/dlp/adr/ADR-0010-text-v1-fingerprint.md`. Este módulo no lo llama.
+//! `docs/dlp/adr/0010-text-v1-fingerprint.md`. Este módulo no lo llama.
 
 use std::{
     fs::{self, File},
