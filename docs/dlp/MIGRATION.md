@@ -35,7 +35,7 @@ tree** (encrypt-on-egress, Linux USB encryption, rules 101126-101129, group poli
 | Release manifest `b89.rabbitdlp.release-manifest/1` | `dlp/endpoint/build-release-packages.py` | API `GET /api/dlp/packages` |
 | Agent policy API (enroll, policy, ack, heartbeat, update catalog) | `b89-secops` API | `dlp/endpoint/ferrispector.{ps1,py}` |
 | Default rule list | API `DLP_RULE_IDS`, agents' `DEFAULT_RULES` | checked by `run-dlp-corpus.py` with `B89_SECOPS_ROOT` |
-| Event schema and rule IDs 101110-101139 | agents + `rabbitdlp_rules.xml` | Wazuh, B89 ingestion |
+| Event schema and rule IDs 101110-101159 | agents + `rabbitdlp_rules.xml` | Wazuh, B89 ingestion |
 
 A change to any of these needs a pull request in both repositories, merged in the order:
 producer first, consumer second, with the consumer accepting both versions during the
