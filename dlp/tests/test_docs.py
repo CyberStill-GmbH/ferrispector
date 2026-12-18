@@ -382,6 +382,18 @@ class DocumentationTests(unittest.TestCase):
             self.assertGreater(len(pins), 0, name)
             self.assertIsNone(floating.search(text), name)
 
+    def test_release_workflow_attests_every_published_asset(self):
+        """Phase 0: gh attestation verify must succeed for every draft-release asset."""
+        text = (REPO / ".github" / "workflows" / "rabbitdlp-release.yaml").read_text(encoding="utf-8")
+        attest = text.split("subject-path: |", 1)[1].split("uses:", 1)[0]
+        publish = text.split("files: |", 1)[1]
+        attested = {line.strip() for line in attest.splitlines() if line.strip().startswith("dist/")}
+        published = {line.strip() for line in publish.splitlines() if line.strip().startswith("dist/")}
+        self.assertTrue(published, "release workflow publishes no dist/ assets")
+        self.assertEqual(published - attested, set(), "published assets missing from attestation subject-path")
+        self.assertIn("draft: true", text)
+        self.assertIn("RABBITDLP_REQUIRE_INSTALLERS: '1'", text)
+
     def test_mermaid_blocks_start_with_a_known_diagram(self):
         errors = []
         blocks = 0
