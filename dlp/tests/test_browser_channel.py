@@ -464,6 +464,10 @@ class ChromeExtensionTests(unittest.TestCase):
         cls.temp.cleanup()
 
     def setUp(self):
+        self.chrome = None
+        self.cdp = None
+        self.httpd = None
+        self.chrome_stderr = None
         self.case = tempfile.TemporaryDirectory()
         self.dir = Path(self.case.name)
         self.store = self.dir / "destination.bin"
@@ -501,27 +505,37 @@ class ChromeExtensionTests(unittest.TestCase):
         )
         self.fixture = self.dir / "credential.txt"
         self.fixture.write_bytes(CREDENTIAL)
-        self.debug_port = 9333
+        probe = socket.socket()
+        probe.bind(("127.0.0.1", 0))
+        self.debug_port = probe.getsockname()[1]
+        probe.close()
         resolver = ", ".join(f"MAP {host} 127.0.0.1" for host in MAPPED_HOSTS)
+        chrome_log = self.dir / "chrome.stderr"
+        self.chrome_stderr = chrome_log.open("wb")
         self.chrome = subprocess.Popen(
             [
                 CHROME,
                 "--headless=new",
                 "--disable-gpu",
+                "--no-sandbox",
+                "--disable-dev-shm-usage",
                 "--no-first-run",
                 "--no-default-browser-check",
                 "--enable-unsafe-extension-debugging",
                 "--ignore-certificate-errors",
+                "--remote-debugging-address=127.0.0.1",
                 f"--user-data-dir={self.profile}",
                 f"--remote-debugging-port={self.debug_port}",
                 f"--host-resolver-rules={resolver}",
                 "about:blank",
             ],
             stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            stderr=self.chrome_stderr,
         )
         version = None
-        for _ in range(50):
+        for _ in range(150):
+            if self.chrome.poll() is not None:
+                break
             try:
                 with urllib.request.urlopen(
                     f"http://127.0.0.1:{self.debug_port}/json/version", timeout=0.3
@@ -531,23 +545,33 @@ class ChromeExtensionTests(unittest.TestCase):
             except Exception:
                 time.sleep(0.1)
         if not version:
-            raise AssertionError("Chrome debugger did not start")
+            self.chrome_stderr.flush()
+            detail = chrome_log.read_text(encoding="utf-8", errors="replace")[-2000:]
+            raise AssertionError("Chrome debugger did not start\n" + detail)
         self.cdp = Cdp(version["webSocketDebuggerUrl"])
         loaded = self.cdp.send("Extensions.loadUnpacked", {"path": str(BROWSER / "extension")})
         self.assertEqual(loaded.get("id"), browser.EXTENSION_ID)
 
     def tearDown(self):
-        try:
-            self.cdp.close()
-        except Exception:
-            pass
-        self.chrome.terminate()
-        try:
-            self.chrome.wait(timeout=5)
-        except Exception:
-            self.chrome.kill()
-        self.httpd.shutdown()
-        self.httpd.server_close()
+        if self.cdp is not None:
+            try:
+                self.cdp.close()
+            except Exception:
+                pass
+        if self.chrome is not None:
+            self.chrome.terminate()
+            try:
+                self.chrome.wait(timeout=5)
+            except Exception:
+                self.chrome.kill()
+        if getattr(self, "chrome_stderr", None) is not None:
+            try:
+                self.chrome_stderr.close()
+            except Exception:
+                pass
+        if self.httpd is not None:
+            self.httpd.shutdown()
+            self.httpd.server_close()
         self.case.cleanup()
 
     def upload(self, host: str) -> None:
