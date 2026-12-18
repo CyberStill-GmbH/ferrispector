@@ -142,12 +142,17 @@ class TextFingerprintAgentTest(unittest.TestCase):
         self.catalog(FP)
         self.fingerprint_payload = {"status": "failed", "code": "no_text"}
         self.state["quarantine_exact_fingerprints"] = True
-        saved = agent.os.fchmod
+        # Windows Python 3.12 has no os.fchmod, so the test must not read it first.
+        had_fchmod = hasattr(agent.os, "fchmod")
+        saved = getattr(agent.os, "fchmod", None)
         try:
-            del agent.os.fchmod
+            if had_fchmod:
+                del agent.os.fchmod
+            self.assertFalse(hasattr(agent.os, "fchmod"))
             self.assertEqual(agent.process_file(self.config, path, self.state), "examined")
         finally:
-            agent.os.fchmod = saved
+            if had_fchmod:
+                agent.os.fchmod = saved
         found = events(self.config["events_path"])
         self.assertEqual([event["yara_rule_id"] for event in found], ["B89_DLP_EXACT_FILE_FINGERPRINT"])
         self.assertEqual(found[0]["quarantine_status"], "quarantined")
