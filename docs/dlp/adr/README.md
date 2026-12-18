@@ -19,6 +19,7 @@ Records for RabbitDLP.
 | 0013 | [Linux pre-write control with fanotify permission events and USBGuard](0013-linux-fanotify-and-usbguard.md) | Proposed |
 | 0014 | [Windows private ACLs: a fresh DACL by SID via SetAccessControl](0014-windows-private-acls.md) | Accepted |
 | 0015 | [Line endings: dlp stored as LF, PowerShell and Inno Setup as CRLF](0015-line-endings.md) | Accepted |
+| 0016 | [Windows pre-write control with a file-system minifilter](0016-windows-minifilter-prewrite.md) | Proposed |
 | 0017 | [Exact data match with salted identifier hashes](0017-exact-data-match.md) | Accepted |
 | 0018 | [Partial-document similarity by word shingles](0018-shingle-similarity.md) | Accepted |
 | 0019 | [Optional OCR stays off, and no engine is wired](0019-ocr-optional.md) | Accepted |

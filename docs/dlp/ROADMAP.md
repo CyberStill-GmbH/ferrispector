@@ -151,6 +151,7 @@ Decisions are Architecture Decision Records. The index, including status, is
 | [0011](adr/0011-unified-rust-agent.md) | Proposed: one Rust agent embedding the engine. |
 | [0012](adr/0012-managed-exceptions.md) | Proposed: admin-only, time-bound, signed, offline-verifiable exceptions. |
 | [0013](adr/0013-linux-fanotify-and-usbguard.md) | Proposed: what fanotify can and cannot deny before a write. |
+| [0016](adr/0016-windows-minifilter-prewrite.md) | Proposed: Windows minifilter deny-before-write, attestation signing gap, encrypt-on-egress fallback. |
 | [0014](adr/0014-windows-private-acls.md) | Fresh DACL by SID via `SetAccessControl`. |
 | [0015](adr/0015-line-endings.md) | `dlp/**` is LF; `.ps1` and `.iss` are CRLF. |
 | [0017](adr/0017-exact-data-match.md) | Salted `edm-v1` hashes. Off until the catalog enables them. Agents unwired. |
