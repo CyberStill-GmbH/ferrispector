@@ -22,5 +22,6 @@ Records for RabbitDLP.
 | 0017 | [Exact data match with salted identifier hashes](0017-exact-data-match.md) | Accepted |
 | 0018 | [Partial-document similarity by word shingles](0018-shingle-similarity.md) | Accepted |
 | 0019 | [Optional OCR stays off, and no engine is wired](0019-ocr-optional.md) | Accepted |
+| 0027 | [Deployment formats for MDM: MSI, native Linux packages, and silent enrollment](0027-deployment-formats.md) | Accepted |
 
 Style is MADR: status, date, context, decision, consequences, alternatives. Status is one of Proposed, Accepted, Superseded, Deprecated.
