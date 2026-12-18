@@ -304,6 +304,17 @@ fn string_operations() {
     condition_true!(r#""foo" matches /FOO/i"#);
     condition_false!(r#""foo" matches /bar/"#);
 
+    condition_true!(r#""ABC" matches /(?-i:ABC)/i"#);
+    condition_false!(r#""abc" matches /(?-i:ABC)/i"#);
+    condition_false!(r#""abc" matches /(?-i)ABC/i"#);
+    condition_true!(r#""Ab" matches /(?-i:A)B/i"#);
+    condition_false!(r#""ab" matches /(?-i:A)B/i"#);
+    condition_true!(r#""aB" matches /a(?-i:B)/i"#);
+    condition_false!(r#""ab" matches /a(?-i:B)/i"#);
+    condition_true!(r#""FOO" matches /(?i:foo)/"#);
+    condition_true!(r#""FOO123" matches /foo123/i"#);
+    condition_false!(r#""CAFÉ" matches /café/i"#);
+
     condition_true!(r#""xxfooxx" matches /foo/"#);
     condition_false!(r#""xxfooxx" matches /^foo/"#);
     condition_false!(r#""xxfooxx" matches /\Afoo/i"#);
@@ -1113,6 +1124,79 @@ fn with() {
         )"#
     );
 
+    // Enums, enum-only namespaces, and function-only namespaces may exist only
+    // at compile time, yet can still be bound to `with` variables.
+    #[cfg(feature = "test_proto2-module")]
+    condition_true!(
+        r#"with foo = test_proto2.Enumeration : (foo.ITEM_1 == 1)"#
+    );
+
+    #[cfg(feature = "test_proto2-module")]
+    condition_true!(
+        r#"with
+              foo = test_proto2.Enumeration,
+              bar = test_proto2.int32_one :
+           (
+              foo.ITEM_1 == bar
+           )"#
+    );
+
+    #[cfg(feature = "test_proto2-module")]
+    condition_true!(
+        r#"with foo = test_proto2.TopLevelEnumeration, bar = foo : (
+             bar.ITEM_0x1000 == 0x1000
+           )
+        "#
+    );
+
+    #[cfg(feature = "test_proto2-module")]
+    condition_true!(
+        r#"with foo = test_proto2.NestedProto2, bar = foo.NestedEnumeration : (
+             foo.NestedEnumeration.ITEM_1 == 1 and bar.ITEM_1 == 1
+           )
+        "#
+    );
+
+    #[cfg(feature = "lnk-module")]
+    rule_true!(
+        r#"
+        import "lnk"
+        rule test {
+          condition:
+            with show = lnk.ShowCommand : ( show.NORMAL == 1 )
+        }
+        "#,
+        &[]
+    );
+
+    #[cfg(feature = "vt-module")]
+    rule_true!(
+        r#"
+        import "vt"
+        rule test {
+          condition:
+            with http = vt.Http, method = http.Method : (
+              http.Method.GET == method.GET
+            )
+        }
+        "#,
+        &[]
+    );
+
+    #[cfg(feature = "cuckoo-module")]
+    rule_true!(
+        r#"
+        import "cuckoo"
+        rule test {
+          condition:
+            with net = cuckoo.network, n = net, dns = n.dns_lookup : (
+              not net.dns_lookup(/foo/) and not dns(/foo/)
+            )
+        }
+        "#,
+        &[]
+    );
+
     #[cfg(feature = "test_proto2-module")]
     condition_true!(
         r#"with foo = test_proto2.add:
@@ -1371,6 +1455,71 @@ fn hex_patterns() {
         r#"{ 01 02 [1-2] 03 04 05 06 }"#,
         &[0x01, 0x02, 0x0A, 0x0A, 0x03, 0x04, 0x05, 0x06],
         &[0x01, 0x02, 0x0A, 0x0A, 0x03, 0x04, 0x05, 0x06]
+    );
+
+    // Masked atom exceeding MAX_ATOMS_PER_REGEXP (16^4 = 65536) is trimmed to
+    // 3 bytes (4096 atoms) and verified by FastVM.
+    pattern_match!(
+        r#"{ ?1 ?2 ?3 ?4 [1-2] ?5 }"#,
+        &[0xA1, 0xB2, 0xC3, 0xD4, 0xFF, 0xE5],
+        &[0xA1, 0xB2, 0xC3, 0xD4, 0xFF, 0xE5]
+    );
+
+    pattern_false!(
+        r#"{ ?1 ?2 ?3 ?4 [1-2] ?5 }"#,
+        &[0xA1, 0xB2, 0xC3, 0xD0, 0xFF, 0xE5]
+    );
+
+    // Alternation mixing an over-budget masked atom and a literal atom, with
+    // both backward and forward FastVM code.
+    pattern_match!(
+        r#"{ 00 [1-2] (?1 ?2 ?3 ?4 | AA BB CC DD) [1-2] ?5 }"#,
+        &[0x00, 0x99, 0x11, 0x22, 0x33, 0x44, 0x88, 0x75],
+        &[0x00, 0x99, 0x11, 0x22, 0x33, 0x44, 0x88, 0x75]
+    );
+
+    pattern_match!(
+        r#"{ 00 [1-2] (?1 ?2 ?3 ?4 | AA BB CC DD) [1-2] ?5 }"#,
+        &[0x00, 0x99, 0xAA, 0xBB, 0xCC, 0xDD, 0x88, 0x75],
+        &[0x00, 0x99, 0xAA, 0xBB, 0xCC, 0xDD, 0x88, 0x75]
+    );
+
+    pattern_false!(
+        r#"{ 00 [1-2] (?1 ?2 ?3 ?4 | AA BB CC DD) [1-2] ?5 }"#,
+        &[0x00, 0x99, 0x11, 0x22, 0x33, 0x40, 0x88, 0x75]
+    );
+
+    pattern_false!(
+        r#"{ 00 [1-2] (?1 ?2 ?3 ?4 | AA BB CC DD) [1-2] ?5 }"#,
+        &[0x01, 0x99, 0x11, 0x22, 0x33, 0x44, 0x88, 0x75]
+    );
+
+    // 65-alternative leading-wildcard hex pattern (65 * 256 = 16640 atoms)
+    // narrows 2 alternatives from the start (backtrack == 1) while keeping
+    // the rest untouched. Verify both trimmed and untrimmed alternatives match
+    // and that the dropped leading byte and backward piece are still checked.
+    let alts = (0..65_u8)
+        .map(|i| format!("{:X}? 1? 80 {:02X}", i % 16, i))
+        .collect::<Vec<_>>()
+        .join(" | ");
+    let rule = format!(
+        "rule test {{ strings: $a = {{ 00 [1-2] ({alts}) [1-2] FF }} condition: $a }}"
+    );
+    rule_true!(
+        rule.as_str(),
+        &[0x00, 0x99, 0x0A, 0x1B, 0x80, 0x00, 0x88, 0xFF]
+    );
+    rule_true!(
+        rule.as_str(),
+        &[0x00, 0x99, 0x0A, 0x1B, 0x80, 0x40, 0x88, 0xFF]
+    );
+    rule_false!(
+        rule.as_str(),
+        &[0x00, 0x99, 0x1A, 0x1B, 0x80, 0x40, 0x88, 0xFF]
+    );
+    rule_false!(
+        rule.as_str(),
+        &[0x01, 0x99, 0x0A, 0x1B, 0x80, 0x40, 0x88, 0xFF]
     );
 
     pattern_match!(
@@ -1750,6 +1899,32 @@ fn hex_patterns() {
             0x0c, 0x0d, 0x0e, 0x0f, 0x10, 0x11, 0x12,
         ]
     );
+
+    // Alternations after jumps must preserve non-greedy jump priority and
+    // ordered alternation regardless of alternative lengths or order.
+    pattern_match!(
+        r#"{ 66 6F 6F [0-2] ( 61 62 | 58 61 ) }"#,
+        b"fooXab",
+        b"fooXa"
+    );
+
+    pattern_match!(
+        r#"{ 01 02 [0-2] ( 68 ?? ?? ?? ?? | 6A ?? ) }"#,
+        &[0x01, 0x02, 0x68, 0x6A, 0x00, 0x00, 0x00],
+        &[0x01, 0x02, 0x68, 0x6A, 0x00, 0x00, 0x00]
+    );
+
+    pattern_match!(
+        r#"{ 01 02 [0-1] ( 03 04 | 03 ) }"#,
+        &[0x01, 0x02, 0x03, 0x03, 0x04],
+        &[0x01, 0x02, 0x03]
+    );
+
+    pattern_match!(
+        r#"{ 01 02 03 [0-2] ( 1? | 3? ) }"#,
+        &[0x01, 0x02, 0x03, 0x30, 0x10],
+        &[0x01, 0x02, 0x03, 0x30]
+    );
 }
 
 #[test]
@@ -1917,6 +2092,20 @@ fn regexp_patterns_2() {
     pattern_match!(r#"/a.(bc.){2}/"#, b"aabcabca", b"aabcabca");
     pattern_match!(r#"/(ab{1,2}c){1,3}/"#, b"abbcabc", b"abbcabc");
     pattern_match!(r#"/ab(c|cc){1,3}d/"#, b"abccccccd", b"abccccccd");
+    // The atom is taken from inside the repetition. The optional copies
+    // must not be matched both forward and backward from the atom.
+    pattern_match!(r#"/a{1,2}/"#, b"aaa", b"aa");
+    pattern_match!(r#"/.{1,4}/"#, b"abcdefg", b"abcd");
+    pattern_match!(r#"/a{1,2}b/"#, b"aaab", b"aab");
+    pattern_match!(r#"/(ab){1,2}c/"#, b"abababc", b"ababc");
+    pattern_match!(r#"/(a.){2,3}x/"#, b"a1a2a3a4x", b"a2a3a4x");
+    rule_true!(
+        r#"rule test {
+            strings: $a = /a{1,3}b/
+            condition: #a == 3 and @a[1] == 3 and !a[1] == 4
+        }"#,
+        b"aaaaaab"
+    );
     pattern_match!(r#"/abcd.{9}e/s"#, b"abcdxxxxxxxxxe", b"abcdxxxxxxxxxe");
     pattern_match!(r#"/abc.{0,3}def/s"#, b"abcdef", b"abcdef");
     pattern_match!(r#"/ab.{0,3}cdef/s"#, b"abcdef", b"abcdef");
@@ -2323,6 +2512,140 @@ fn regexp_patterns_6() {
         }"#,
         b"abbbcccc"
     );
+
+    // Fixed-length non-newline jumps running backwards (`JumpExactNoNewline`).
+    pattern_false!(r"/aa.{2}bbbb/", b"XXXXaa\n\nbbbb");
+    pattern_match!(r"/aa.{2}bbbb/", b"\n\nXXaaXYbbbb", b"aaXYbbbb");
+    pattern_false!(r"/aa.{2}cc.{2}dddd/", b"XXXXaa\n\nccXYdddd");
+    pattern_match!(
+        r"/aa.{2}cc.{2}dddd/",
+        b"\n\nXXaaZWccXYdddd",
+        b"aaZWccXYdddd"
+    );
+
+    // Non-newline variable jumps followed/preceded by a literal `\n` must not
+    // cross the first `\n` to match a subsequent `\n`.
+    pattern_false!(r"/abc.{0,4}\nX/", b"abc\n\nX");
+    pattern_false!(r"/abc.{1,4}\nX/", b"abcy\n\nX");
+    pattern_match!(r"/abc.{0,4}\n/", b"abc\n\n", b"abc\n");
+    pattern_match!(r"/abc.{0,4}\nX/", b"abcxy\nX", b"abcxy\nX");
+
+    pattern_false!(r"/X\n.{0,4}abc/", b"X\n\nabc");
+    pattern_false!(r"/X\n.{1,4}abc/", b"X\n\nyabc");
+    pattern_match!(r"/X\n.{0,4}abc/", b"X\nxyabc", b"X\nxyabc");
+
+    rule_true!(
+        r#"rule test {
+            strings:
+                $a = /\n.{0,4}abc/
+            condition:
+                #a == 1 and
+                @a[1] == 1 and !a[1] == 4
+        }"#,
+        b"\n\nabc"
+    );
+
+    // Trailing jumps reaching end of input or exhausted input.
+    pattern_match!(r"/abc.{0,4}/s", b"abcx", b"abcx");
+    pattern_match!(r"/abc.{0,4}/s", b"abc", b"abc");
+    pattern_false!(r"/abc.{1,4}/s", b"abc");
+    pattern_match!(r"/abc.{0,4}?/s", b"abcx", b"abc");
+
+    // Leading jumps reaching start of input or exhausted input at offset 0.
+    rule_true!(
+        r#"rule test {
+            strings:
+                $a = /.{0,2}aba/s
+            condition:
+                #a == 2 and
+                @a[1] == 0 and !a[1] == 4 and
+                @a[2] == 1 and !a[2] == 3
+        }"#,
+        b"9aba"
+    );
+    pattern_match!(r"/.{0,1}(CAc|B1)/s", b"B1cc9", b"B1");
+    pattern_false!(r"/.{1,2}(CAc|B1)/s", b"B1cc9");
+
+    // Edge jumps that disallow newlines.
+    pattern_match!(r"/abc.{0,4}/", b"abc\n", b"abc");
+    pattern_match!(r"/abc.{0,4}/", b"abcx\ny", b"abcx");
+    pattern_false!(r"/abc.{2,4}/", b"abcx\nyz");
+
+    rule_true!(
+        r#"rule test {
+            strings:
+                $a = /.{0,4}abc/
+            condition:
+                #a == 1 and
+                @a[1] == 1 and !a[1] == 3
+        }"#,
+        b"\nabc"
+    );
+
+    rule_true!(
+        r#"rule test {
+            strings:
+                $a = /.{0,4}abc/
+            condition:
+                #a == 2 and
+                @a[1] == 2 and !a[1] == 4 and
+                @a[2] == 3 and !a[2] == 3
+        }"#,
+        b"y\nxabc"
+    );
+
+    pattern_false!(r"/.{2,4}abc/", b"zy\nxabc");
+
+    // Ordered alternation with alternatives of different lengths (issue #903).
+    pattern_match!(
+        r"/\x63\x63.{2,2}(\x43\x31|\x00\x42|\x43)/",
+        b"\x63\x63\x00\x00\x43\x31",
+        b"\x63\x63\x00\x00\x43\x31"
+    );
+    pattern_match!(
+        r"/\x39\x62\xff.{3,4}\x7f\x30(\x62|\x80|\x80\x63)/",
+        b"\x39\x62\xff\x00\x00\x00\x7f\x30\x80\x63",
+        b"\x39\x62\xff\x00\x00\x00\x7f\x30\x80"
+    );
+    pattern_match!(r"/foo(a|ab).{0,1}x/", b"fooabxx", b"fooabx");
+    pattern_match!(r"/foo(ab|a).{0,1}x/", b"fooabxx", b"fooabxx");
+    pattern_match!(r"/foo(ab|a)(c|bcx)/", b"fooabcx", b"fooabc");
+    pattern_match!(r"/foo(a|ab)(bcx|c)/", b"fooabcx", b"fooabcx");
+    pattern_match!(r"/foo.{0,2}(ab|)/", b"fooXab", b"fooXa");
+
+    // Same-length alternations after greedy and non-greedy jumps.
+    pattern_match!(r"/foo.{0,2}(ab|Xa)/", b"fooXab", b"fooXab");
+    pattern_match!(r"/foo.{0,2}(Xa|ab)/", b"fooXab", b"fooXab");
+    pattern_match!(r"/foo.{0,2}?(ab|Xa)/", b"fooXab", b"fooXa");
+    pattern_match!(r"/foo.{0,2}?(Xa|ab)/", b"fooXab", b"fooXa");
+
+    // Greedy non-newline jumps must still stop before the first newline.
+    pattern_match!(r"/foo.{0,5}a/", b"fooabca\na", b"fooabca");
+    pattern_match!(r"/foo.{0,5}\n/", b"foox\ny\n", b"foox\n");
+
+    // Chained patterns with ordered alternation tails (issue #909).
+    pattern_match!(r"/C0A.*(1x|1xy)/s", b"C0Aa\x00b1xy", b"C0Aa\x00b1x");
+    pattern_match!(r"/C0A.{0,201}(1x|1xy)/s", b"C0Aa\x00b1xy", b"C0Aa\x00b1x");
+    pattern_match!(
+        r"/C0A.*(1x|1xy)/s wide",
+        b"C\x000\x00A\x00a\x00\x00\x00b\x001\x00x\x00y\x00",
+        b"C\x000\x00A\x00a\x00\x00\x00b\x001\x00x\x00"
+    );
+    pattern_match!(r"/C0A.*?(1xy|1x)/s", b"C0Aa\x00b1xy", b"C0Aa\x00b1xy");
+    pattern_match!(r"/C0A.*?(1xy|1x)/s", b"C0Aa\x00b1xz", b"C0Aa\x00b1x");
+    pattern_match!(
+        r"/C0AB.{0,201}?(1xzwq|1xzw)/s",
+        b"C0ABa\x00b1xzwq",
+        b"C0ABa\x00b1xzwq"
+    );
+    pattern_match!(
+        r"/C0AB.{0,201}?(1xzwq|1xzw)/s",
+        b"C0ABa\x00b1xzw!",
+        b"C0ABa\x00b1xzw"
+    );
+    pattern_match!(r"{ (31 78 79 | 31 7?) }", b"1xy", b"1xy");
+    pattern_match!(r"{ (31 78 79 | 31 7?) }", b"1xz", b"1x");
+    pattern_match!(r"{ (31 7? | 31 78 79) }", b"1xy", b"1x");
 }
 
 #[test]
@@ -2340,6 +2663,26 @@ fn regexp_nocase() {
     pattern_false!(r#"/abc[^d]/ nocase"#, b"abcd");
     pattern_false!(r#"/abc[^d]/ nocase"#, b"ABCD");
     pattern_match!(r#"/[*-_]+/ nocase"#, b"ABCDabcd1234", b"ABCDabcd1234");
+
+    // Case-insensitivity can be turned off inside the regexp with `(?-i:...)`.
+    pattern_match!(r#"/(?-i:ABC)/i"#, b"ABC", b"ABC");
+    pattern_false!(r#"/(?-i:ABC)/i"#, b"abc");
+    pattern_false!(r#"/(?-i:ABC)/ nocase"#, b"abc");
+    pattern_false!(r#"/(?-i)ABC/i"#, b"abc");
+    pattern_match!(r#"/(?-i:ABC)/i wide"#, b"A\0B\0C\0", b"A\0B\0C\0");
+    pattern_false!(r#"/(?-i:ABC)/i wide"#, b"a\0b\0c\0");
+    pattern_match!(r#"/(?-i:ABC|DEF)/i"#, b"DEF", b"DEF");
+    pattern_false!(r#"/(?-i:ABC|DEF)/i"#, b"def");
+    pattern_match!(r#"/x(?-i:ABC)/i"#, b"XABC", b"XABC");
+    pattern_false!(r#"/x(?-i:ABC)/i"#, b"xabc");
+    pattern_match!(
+        r#"/(?-i:ABCD).{0,300}efgh/is"#,
+        b"ABCD----EFGH",
+        b"ABCD----EFGH"
+    );
+    pattern_false!(r#"/(?-i:ABCD).{0,300}efgh/is"#, b"abcd----efgh");
+    pattern_false!(r#"/abcd.{0,300}(?-i:EFGH)/is"#, b"abcd----efgh");
+    pattern_false!(r#"/(?-i:ABCD).{0,300}(?-i:EFGH)/is"#, b"abcd----efgh");
 }
 
 #[test]
@@ -2626,6 +2969,96 @@ fn regexp_wide() {
         r"/bar.{2,10}foo/ wide",
         b"\xFF\xFFb\x00a\x00r\x00x\x00x\x00f\x00o\x00o\x00\xFF\xFF"
     );
+
+    pattern_false!(r"/aa.{2}bbbb/ wide", b"X\0X\0a\0a\0\n\0\n\0b\0b\0b\0b\0");
+    pattern_match!(
+        r"/aa.{2}bbbb/ wide",
+        b"\n\0\n\0a\0a\0X\0Y\0b\0b\0b\0b\0",
+        b"a\0a\0X\0Y\0b\0b\0b\0b\0"
+    );
+    pattern_false!(r"/abc.{0,4}\nX/ wide", b"a\0b\0c\0\n\0\n\0X\0");
+    pattern_false!(r"/X\n.{0,4}abc/ wide", b"X\0\n\0\n\0a\0b\0c\0");
+
+    // Edge jumps in wide mode, including trailing/leading odd bytes.
+    pattern_match!(
+        r"/abc.{0,4}/s wide",
+        b"a\x00b\x00c\x00x\x00\xaa",
+        b"a\x00b\x00c\x00x\x00"
+    );
+    pattern_match!(
+        r"/abc.{0,4}/s wide",
+        b"a\x00b\x00c\x00",
+        b"a\x00b\x00c\x00"
+    );
+    pattern_match!(
+        r"/.{0,2}aba/s wide",
+        b"\xaa9\x00a\x00b\x00a\x00",
+        b"9\x00a\x00b\x00a\x00"
+    );
+    pattern_match!(
+        r"/.{0,1}(CAc|B1)/s wide",
+        b"B\x001\x00c\x00",
+        b"B\x001\x00"
+    );
+
+    // Jumps landing on the zero padding of a wide character. The byte that
+    // follows the jump also occurs at odd offsets inside the jump window,
+    // where it is padding and not the start of a character, so a jump that
+    // stops there matches the rest of the pattern one byte off.
+    pattern_match!(
+        r"/009.*\x00/ wide",
+        b"0\x000\x009\x00\x00\x00\xff\x00\x00\x00\x00",
+        b"0\x000\x009\x00\x00\x00\xff\x00\x00\x00"
+    );
+    pattern_false!(
+        r"/\x00b\x0a.*?\x00/s wide",
+        b"\x00\x00b\x00\n\x00b\x00\x00"
+    );
+    pattern_false!(
+        r"/.{2,4}Cb0.{1,}\x00/s wide",
+        b"\x00\x000\x00C\x00b\x000\x00b\x00A\x00\x00"
+    );
+}
+
+#[test]
+fn wide_chained_gaps() {
+    // The gaps in these patterns are large enough for splitting the pattern
+    // in two. They are expressed in characters, not in bytes.
+    let wide = |gap: usize| -> Vec<u8> {
+        let text = format!("abcd{}wxyz", ".".repeat(gap));
+        text.bytes().flat_map(|b| [b, 0]).collect()
+    };
+
+    let bounded = r#"
+        rule test {
+          strings: $a = /abcd.{250,300}wxyz/s wide
+          condition: $a
+        }"#;
+
+    rule_false!(bounded, wide(150).as_slice());
+    rule_false!(bounded, wide(249).as_slice());
+    rule_true!(bounded, wide(250).as_slice());
+    rule_true!(bounded, wide(300).as_slice());
+    rule_false!(bounded, wide(301).as_slice());
+
+    let unbounded = r#"
+        rule test {
+          strings: $a = /abcd.{250,}wxy[yz]/s wide
+          condition: $a
+        }"#;
+
+    rule_false!(unbounded, wide(249).as_slice());
+    rule_true!(unbounded, wide(250).as_slice());
+
+    let ascii_wide = r#"
+        rule test {
+          strings: $a = /abcd.{0,300}wxyz/s ascii wide
+          condition: $a
+        }"#;
+
+    rule_true!(ascii_wide, wide(300).as_slice());
+    rule_true!(ascii_wide, format!("abcd{}wxyz", ".".repeat(300)).as_bytes());
+    rule_false!(ascii_wide, format!("abcd{}wxyz", ".".repeat(301)).as_bytes());
 }
 
 #[test]
@@ -2795,6 +3228,84 @@ fn hex_large_jumps() {
                 condition:
                     $a
             }"#
+    );
+}
+
+#[test]
+fn chained_patterns_many_matches() {
+    // 2-piece chained patterns (lazy and greedy) with many head matches and
+    // two tails: greedy regexps must extend every match to the last tail
+    // without quadratic work.
+    let mut data2 = b"abcd".repeat(20_000);
+    data2.extend(b"ijkl");
+    data2.extend(b"ijkl");
+
+    rule_true!(
+        r#"rule test {
+            strings:
+                $a = /abcd.*?ijkl/s
+            condition:
+                #a == 20000 and
+                @a[1] == 0 and !a[1] == 80004 and
+                @a[20000] == 79996 and !a[20000] == 8
+        }"#,
+        data2.as_slice()
+    );
+
+    rule_true!(
+        r#"rule test {
+            strings:
+                $a = /abcd.*ijkl/s
+            condition:
+                #a == 20000 and
+                @a[1] == 0 and !a[1] == 80008 and
+                @a[20000] == 79996 and !a[20000] == 12
+        }"#,
+        data2.as_slice()
+    );
+
+    // 3-piece chained patterns (unbounded, greedy, and bounded) with 20,000
+    // matches at each of the first two pieces: level-by-level verification
+    // keeps all three linear / O(N log N) instead of quadratic.
+    let mut data3 = b"abcd".repeat(20_000);
+    data3.extend(b"efgh".repeat(20_000));
+    data3.extend(b"ijkl");
+    data3.extend(b"ijkl");
+
+    rule_true!(
+        r#"rule test {
+            strings:
+                $a = { 61 62 63 64 [-] 65 66 67 68 [-] 69 6A 6B 6C }
+            condition:
+                #a == 20000 and
+                @a[1] == 0 and !a[1] == 160004 and
+                @a[20000] == 79996 and !a[20000] == 80008
+        }"#,
+        data3.as_slice()
+    );
+
+    rule_true!(
+        r#"rule test {
+            strings:
+                $a = /abcd.*efgh.*ijkl/s
+            condition:
+                #a == 20000 and
+                @a[1] == 0 and !a[1] == 160008 and
+                @a[20000] == 79996 and !a[20000] == 80012
+        }"#,
+        data3.as_slice()
+    );
+
+    rule_true!(
+        r#"rule test {
+            strings:
+                $a = { 61 62 63 64 [1000-40000] 65 66 67 68 [1000-40000] 69 6A 6B 6C }
+            condition:
+                #a == 2 and
+                @a[1] == 79992 and !a[1] == 80012 and
+                @a[2] == 79996 and !a[2] == 80008
+        }"#,
+        data3.as_slice()
     );
 }
 
@@ -3755,6 +4266,26 @@ fn base64() {
         b"Z\x00m\x009\x00v\x00Y\x00m\x00F\x00y\x01"
     );
 
+    // The last zero byte is missing, so the pattern doesn't match (all three
+    // padding alignments where the last searched char ends the match).
+    pattern_false!(
+        r#""foobar" base64wide"#,
+        // base64("foobar") in wide form, without the last byte
+        b"Z\x00m\x009\x00v\x00Y\x00m\x00F\x00y"
+    );
+
+    pattern_false!(
+        r#""fooba" base64wide"#,
+        // base64("xfooba") in wide form, without the last byte
+        b"e\x00G\x00Z\x00v\x00b\x002\x00J\x00h"
+    );
+
+    pattern_false!(
+        r#""foob" base64wide"#,
+        // base64("xxfoob") in wide form, without the last byte
+        b"e\x00H\x00h\x00m\x00b\x002\x009\x00i"
+    );
+
     pattern_true!(
         r#""foobar" base64wide"#,
         // base64("xfoobar") in wide form
@@ -4247,6 +4778,43 @@ fn of_zero_quantifier() {
 }
 
 #[test]
+fn lazy_pattern_search() {
+    // The search for patterns is triggered by the first expression that needs
+    // it. In all these conditions the first one that mentions `$a` may not be
+    // evaluated, and the search must be triggered by some other.
+    for condition in [
+        // Undefined value before the first use of `$a`.
+        "uint8(filesize) == #a or $a",
+        "not defined (uint8(filesize) + #a) and $a",
+        "(with x = uint8(filesize) : (x == #a)) or $a",
+        "(for uint8(filesize) i in (1..2) : ($a)) or $a",
+        "(for any i in (uint8(filesize)..#a) : (true)) or $a",
+        "(for any i in (#a..uint8(filesize)) : (true)) or $a",
+        // Loops with zero iterations.
+        "(for any i in (filesize..1) : ($a)) or $a",
+        "(for any i in (filesize..1) : (i == #a)) or #a == 1",
+        // `#a` and `@a` are evaluated in the last iteration only.
+        "for all i in (0, #a) : ($a)",
+        "for all i in (0, 1, @a) : (#a == 1)",
+        "not for any i in (0, #a) : (#a == 0)",
+        // `of` expression tuples that short-circuit before evaluating `$a`.
+        "(all of (false, $a)) or $a",
+        "(any of (true, $a)) and $a",
+    ] {
+        rule_true!(
+            format!(
+                r#"rule test {{
+                    strings: $a = "foo"
+                    condition: {condition}
+                }}"#
+            )
+            .as_str(),
+            b"foobar"
+        );
+    }
+}
+
+#[test]
 fn of() {
     condition_true!(r#"any of (false, true)"#);
     condition_true!(r#"all of (true, true)"#);
@@ -4256,6 +4824,17 @@ fn of() {
 
     condition_true!(r#"none of (1 == 0, 2 == 0)"#);
     condition_true!(r#"all of (1 == 1, 2 == 2)"#);
+
+    // `uint8(filesize)` is undefined. An undefined item counts as false, no
+    // matter its position in the tuple.
+    condition_true!("any of (uint8(filesize) == 0, true)");
+    condition_true!("any of (true, uint8(filesize) == 0)");
+    condition_true!("2 of (uint8(filesize) == 0, true, true)");
+    condition_true!("50% of (uint8(filesize) == 0, true)");
+    condition_true!("none of (uint8(filesize) == 0, false)");
+    condition_false!("any of (uint8(filesize) == 0, false)");
+    condition_false!("all of (uint8(filesize) == 0, true)");
+    condition_false!("none of (uint8(filesize) == 0, true)");
 
     condition_true!(
         r#"
