@@ -397,12 +397,12 @@ fn decode_bytes(bytes: &[u8]) -> Result<&str, Failure> {
     std::str::from_utf8(bytes).map_err(|_| Failure("invalid_document"))
 }
 
-fn normalize_text(text: &str) -> String {
+pub(crate) fn normalize_text(text: &str) -> String {
     let compatible: String = text.nfkc().collect();
     casefold(&compatible).split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-fn casefold(text: &str) -> String {
+pub(crate) fn casefold(text: &str) -> String {
     let mut folded = String::with_capacity(text.len());
     for character in text.chars() {
         match CASEFOLD.binary_search_by_key(&(character as u32), |row| row.0) {
