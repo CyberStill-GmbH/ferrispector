@@ -29,11 +29,11 @@ An enterprise endpoint DLP is usually judged on six capabilities. RabbitDLP toda
 
 | Capability | Status | Notes |
 |---|---|---|
-| Content classification | **Partial** | YARA-X rules (6 credential detectors on by default, 8 opt-in), exact SHA-256 fingerprints. Salted EDM, shingle similarity, and an OCR refusal exist as commands. The agents do not call them. No OCR engine is wired. |
+| Content classification | **Partial** | YARA-X rules (6 credential detectors on by default, 8 opt-in), exact SHA-256 fingerprints, and text-v1 fingerprints when `fingerprintsTextV1` is in the policy. Salted EDM, shingle similarity, and an OCR refusal exist as commands. The agents do not call them. No OCR engine is wired. The console does not register a text-v1 digest yet. |
 | Channel coverage | **Partial** | USB and sync folders only; see the channel matrix. |
 | Prevention mode | **Post-write** | The file is encrypted seconds after it is written to the destination. A commercial agent with a file-system filter driver denies the write instead. |
 | Central policy | **Done (control plane in b89-secops)** | Revisioned policy with compare-and-swap, acknowledgement per endpoint, per-group policy (migration ready, UI uncommitted). |
-| Incident workflow | **Done for SIEM** | Wazuh rules 101110-101129, B89 SOC queue, P1 for encrypt/failed-to-encrypt. Mail alerts go to a mailbox, not the SOC queue. |
+| Incident workflow | **Done for SIEM** | Wazuh rules 101110-101130, B89 SOC queue, P1 for encrypt/failed-to-encrypt. Mail alerts go to a mailbox, not the SOC queue. |
 | Fleet operations | **Mostly done** | Graphical installers, enrollment tokens, per-endpoint credential, auto-update, diagnostics, uninstall with quarantine preservation. Unsigned, no MDM packages. |
 
 ## Channel matrix
@@ -58,8 +58,8 @@ An enterprise endpoint DLP is usually judged on six capabilities. RabbitDLP toda
 
 | Evidence | Method | Does not cover |
 |---|---|---|
-| 54 Python unit tests: agent, package contract, installers, updater | `python -m unittest discover -s dlp/tests` | Real hosts |
-| Wazuh rules | `wazuh-logtest` against Wazuh Manager 4.14.8 in a container (52 events) | Events from a real endpoint |
+| 107 Python unit tests: agent, package contract, installers, updater | `python -m unittest discover -s dlp/tests` | Real hosts |
+| Wazuh rules | `wazuh-logtest` against Wazuh Manager 4.14.8 in a container (53 events) | Events from a real endpoint |
 | Detection quality | Corpus of 55 synthetic cases, accepted matrix: 43 pass, 7 known gaps | The SOC has not formally accepted the matrix |
 | Windows encryption | Real agent from a built package, unprivileged | Physical USB, elevated install, Explorer/Office copy paths |
 | Linux encryption | systemd package in a container, FAT and ext4 loop disks | Desktop automount |
@@ -75,8 +75,9 @@ An enterprise endpoint DLP is usually judged on six capabilities. RabbitDLP toda
    print, OCR content, macOS egress.
 3. **Mail alerts bypass the SOC queue** (Exchange sends a report to a mailbox).
 4. **No managed temporary exception** (admin-granted, time-bound, per device/document/channel).
-5. **Detection depth:** document fingerprinting of converted documents (PDF to DOCX) exists as
-   a tested library but is not wired into the agent or console. Salted EDM and shingle
+5. **Detection depth:** the agents match a text-v1 catalog on PDF and DOCX
+   ([ADR 0016](adr/0016-text-v1-agent.md)). The console still does not register a document,
+   and Word or LibreOffice PDF vectors are not in the manifest. Salted EDM and shingle
    comparison are tested commands and are not wired into the agent. OCR is off, and no engine
    is wired, so a scan is still unread.
 6. **Supply chain:** installers and scripts are unsigned (Authenticode, Apple Developer ID,
