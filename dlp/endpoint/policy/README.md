@@ -47,7 +47,8 @@ The engine in this repository also provides the `dlp` module (`dlp.luhn`, `dlp.r
 package does not, and its manifest lists only `starter-credentials.yar`. The three rules are
 opt-in: the console enables them through `extendedEnabledRuleIds` (not the default-on list).
 On a package that did not compile them, the agent accepts the id, does not scan for it, and
-reports it in `unavailableRuleIds` on the policy acknowledgement.
+reports it in `unavailableRuleIds` on the policy acknowledgement. Decision:
+[ADR-0009](../../../docs/dlp/adr/0009-validator-rules-require-ferrispector-engine.md).
 
 ## Fingerprint catalog
 

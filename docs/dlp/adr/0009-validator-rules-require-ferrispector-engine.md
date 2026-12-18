@@ -48,6 +48,7 @@ from `starter-credentials.yar`.
 
 - A release built with the fork engine detects Luhn-valid payment cards, check-digit-valid
   Peru RUC and shape-valid AWS access key IDs once the control plane enables those ids.
+  That is [FR-DET-010](../requirements/FUNCTIONAL.md).
 - A package built with upstream YARA-X still installs and scans the starter policy. Enabling
   a validator rule on that endpoint does not break policy sync; the rule stays inactive and
   the acknowledgement says it is unavailable.
@@ -55,6 +56,7 @@ from `starter-credentials.yar`.
   control plane must not send the new ids to those agents.
 - The detection corpus evaluates the new rules when the engine version is the fork. The
   SOC-accepted matrix is not rewritten by this change.
+- This is ADR 0009. ADR 0010 stays reserved for another change.
 
 ## Alternatives considered
 

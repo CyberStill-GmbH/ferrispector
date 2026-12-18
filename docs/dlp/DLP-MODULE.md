@@ -46,24 +46,6 @@ rule aws_key_id_in_text_file {
 
 Source: `lib/src/modules/dlp.rs`, protobuf `lib/src/modules/protos/dlp.proto`.
 
-## Rules shipped with RabbitDLP
-
-`dlp/endpoint/policy/validated-identifiers.yar` is the policy that calls this module. It is
-opt-in and is compiled only into packages whose engine is Ferrispector CLI. See
-[ADR 0009](adr/0009-validator-rules-require-ferrispector-engine.md).
-
-| Rule | Validator | Default |
-|---|---|---|
-| `B89_PII_PAYMENT_CARD_LUHN` | `dlp.luhn` on 13–19 digit candidates (contiguous, spaced or dashed) | Off |
-| `B89_PII_PERU_RUC_VALID` | `dlp.ruc_valid` on an 11-digit number with prefix 10, 15, 17 or 20 | Off |
-| `B89_CRED_AWS_ACCESS_KEY_ID` | `dlp.aws_key_id`, and `dlp.printable_ratio` above 0.8 so binary noise is ignored | Off |
-
-Card numbers and RUC are personal or financial data: they use the same privacy metadata as the
-other PII rules and are not in the agents' default-on list. Enable them from the console once
-the endpoint's package manifest lists the rule in `compiledRuleIds`. An endpoint whose package
-was built with upstream YARA-X does not have the rules; the agent reports the id as unavailable
-instead of failing the policy sync.
-
 ## `yr scan --scan-archives` (`-Z`)
 
 Scans the entries of ZIP-based files (`.zip`, `.docx`, `.xlsx`, `.pptx`, `.odt`...) with the same
