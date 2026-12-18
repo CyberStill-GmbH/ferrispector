@@ -67,9 +67,9 @@ Encrypt-on-egress is post-write: the destination holds plaintext until the agent
 | FR-CHN-011 | The product shall deny an Outlook attachment on the endpoint before the message is sent (`OnMessageSend`), on web, new Outlook, and classic Outlook. | Must | Planned | `-` | 2 |
 | FR-CHN-012 | A force-installed browser extension shall block file uploads and pastes of classified content via native messaging to the agent. | Should | Planned | `-` | 2 |
 | FR-CHN-013 | Desktop messaging apps shall be constrainable by a shipped WDAC or AppLocker pack. | Should | Planned | `-` | 1 |
-| FR-CHN-014 | SMB shares, clipboard, printing, Bluetooth, and screen capture shall be in scope for a pre-write or channel control, audit first. | Should | Planned | `-` | 2 |
+| FR-CHN-014 | SMB shares, clipboard, printing, Bluetooth, and screen capture shall be in scope for a pre-write or channel control, audit first. | Should | Partial | `dlp/tests/test_smb_session.py`, `dlp/endpoint/smb_session.py` | 2 |
 | FR-CHN-015 | Where Purview Endpoint DLP is licensed, the product shall ingest its alerts and shall map RabbitDLP rules onto Purview sensitive-information types instead of reimplementing those Windows and macOS channels. | Should | Planned | `-` | 2 |
-| FR-CHN-016 | For each phase-2 channel, a synthetic transfer shall be denied and the destination shall hold none of its bytes. | Must | Planned | `-` | 2 |
+| FR-CHN-016 | For each phase-2 channel, a synthetic transfer shall be denied and the destination shall hold none of its bytes. | Must | Partial | `dlp/tests/test_smb_session.py` | 2 |
 
 `FR-CHN-001` is proven with a `subst` drive and an unprivileged agent, not a physical USB device. `FR-CHN-004` runs against a loop-mounted FAT or ext4 image when the test is root on Linux. `FR-CHN-008` and `FR-CHN-009` are offline simulations (temporary registry branch, fake Exchange cmdlets).
 
@@ -98,7 +98,7 @@ Events are JSON lines with `integration` = `b89_ferrispector`. Shipped rule ids 
 | FR-EVT-003 | Each scan cycle shall be able to emit `scan_summary` with counters and coverage, without paths, and periodic summaries shall be throttled by the configured interval. | Must | Implemented | `dlp/tests/test_ferrispector_telemetry.py` | 0 |
 | FR-EVT-004 | The agent shall rotate `events.jsonl` and shall report storage health without deleting quarantine objects to free space. | Must | Implemented | `dlp/tests/test_ferrispector_telemetry.py` | 0 |
 | FR-EVT-005 | Local diagnostics shall record a code, an exception type, and an HTTP status, and shall not record the exception message. | Must | Partial | `dlp/endpoint/ferrispector.py`, `dlp/endpoint/ferrispector.ps1` | 0 |
-| FR-EVT-006 | Events shall distinguish detected, blocked, allowed by exception, and encrypted. | Must | Planned | `-` | 2 |
+| FR-EVT-006 | Events shall distinguish detected, blocked, allowed by exception, and encrypted. | Must | Partial | `dlp/tests/test_smb_session.py`, `dlp/tests/validate-dlp-fixtures.py` | 2 |
 | FR-EVT-007 | Mail detections from Exchange shall appear in the SOC queue within 15 minutes of the send, not only as a report in a mailbox. | Must | Planned | `-` | 1 |
 
 `FR-EVT-002` offline fixtures cover the non-frequency rules (`dlp/tests/dlp-expected-rules.txt`). Frequency rules are in `dlp/tests/dlp-logtest-expected.txt` and are executed by CI against Wazuh Manager 4.14.8 (`check-logtest.py`). Quarantine records on disk do store `original_path` for restore; that file is not the event stream (`FR-EVT-001`).

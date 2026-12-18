@@ -120,6 +120,10 @@ or content.**
 | `file_protection` | 101126, failed 101127 | File encrypted on egress / left unencrypted |
 | `protection_unavailable` | 101128 | Encryption enabled but not working |
 | `egress_unreadable` | 101129 | Password-protected or RAR/7z file left |
+| `smb_channel` (`detected`) | 101144 | SMB copy classified in audit; the destination received the bytes |
+| `smb_channel` (`blocked`) | 101145 | SMB copy denied; the destination holds no bytes |
+| `smb_channel` (`allowed_by_exception`) | 101146 | A time-bound exception allowed the SMB copy |
+| `smb_channel` (`encrypted`) | 101147 | Allowed SMB copy replaced with age ciphertext |
 
 Rule IDs 101110-101139 are reserved for RabbitDLP.
 
