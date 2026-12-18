@@ -20,6 +20,7 @@ Diagrams are in [architecture/C4.md](architecture/C4.md). Requirements are in
 | Endpoint agent, installers, policy, packaging | this repo: `dlp/endpoint/` | PowerShell agent (Windows), Python agent (macOS/Linux) |
 | Encryption helper `rabbitdlp-protect` | this repo: `dlp/protect/` | Rust, age v1 format |
 | Wazuh rules, Exchange rules, browser policies | this repo: `dlp/integrations/` | Deployed by the SOC platform, not by the agent |
+| Browser extension and native-messaging host | this repo: `dlp/browser/` | Uploads and paste on WhatsApp Web, Telegram Web, Drive, and Dropbox |
 | Control plane API, database, console | `b89-secops`: `apps/api`, `platform/database`, `wazuh/dashboard/plugins/b89_ops` | Multi-tenant, B89-specific |
 | SOC queue, prioritization, AI analyst | `b89-secops` | Consumes Wazuh alerts |
 
@@ -120,8 +121,11 @@ or content.**
 | `file_protection` | 101126, failed 101127 | File encrypted on egress / left unencrypted |
 | `protection_unavailable` | 101128 | Encryption enabled but not working |
 | `egress_unreadable` | 101129 | Password-protected or RAR/7z file left |
+| `channel_block` | 101131 | Browser upload or paste denied (`disposition=blocked`) |
+| `channel_exception` | 101132 | Browser transfer allowed by a local exception |
+| `channel_encrypted` | 101133 | Browser channel recorded `disposition=encrypted` |
 
-Rule IDs 101110-101139 are reserved for RabbitDLP.
+Rule IDs 101110-101139 are reserved for RabbitDLP. Browser detections in audit mode reuse `match` (101110 / 101111) and set `disposition=detected`.
 
 ### Trust boundaries and security properties
 
@@ -159,7 +163,7 @@ flowchart TB
       UH[User-session helper<br/>clipboard, print, mapped drives]
     end
     FSW & ES & FAN & UH -->|ask verdict| SVC
-    EXT[Managed browser extension] -->|native messaging| SVC
+    EXT[Managed browser extension] -->|native messaging| HOST[Browser native host]
   end
   OAI[Outlook add-in<br/>OnMessageSend] -->|classify| CAPI[Classification API]
   EXO[Exchange transport rules] --> TRACE[Message trace ingestion]

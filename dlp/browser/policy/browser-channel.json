@@ -1,0 +1,14 @@
+{
+  "schema": "b89.rabbitdlp.browser-channel/1",
+  "mode": "audit",
+  "previousMode": null,
+  "channel": "browser",
+  "protectOnAllow": false,
+  "sites": {
+    "whatsapp_web": ["web.whatsapp.com"],
+    "telegram_web": ["web.telegram.org"],
+    "drive": ["drive.google.com"],
+    "dropbox": ["dropbox.com", "www.dropbox.com"]
+  },
+  "exceptions": []
+}
