@@ -231,13 +231,27 @@ function Assert-Administrator {
 function Set-PrivateAcl {
   param([Parameter(Mandatory = $true)][string] $Path)
   $item = Get-Item -LiteralPath $Path -Force
-  # SIDs, not names: the Administrators group is localized («Administradores» in Spanish Windows)
-  # and icacls fails with 1332 when it gets the English name.
-  $rights = if ($item.PSIsContainer) { ':(OI)(CI)F' } else { ':F' }
-  $systemAcl = '*S-1-5-18' + $rights
-  $adminAcl = '*S-1-5-32-544' + $rights
-  & icacls.exe $Path /inheritance:r /grant:r $systemAcl $adminAcl | Out-Null
-  if ($LASTEXITCODE -ne 0) { throw "Windows no pudo restringir los permisos de $Path (icacls $LASTEXITCODE)." }
+  # A new DACL, not icacls /inheritance:r: that keeps explicit entries already on the item. SIDs, not
+  # names: the Administrators group is localized («Administradores» in Spanish Windows). Not Set-Acl:
+  # it resolves account names and fails on a domain-joined PC that lost its trust relationship.
+  if ($item.PSIsContainer) {
+    $security = New-Object Security.AccessControl.DirectorySecurity
+    $inheritance = [Security.AccessControl.InheritanceFlags]'ContainerInherit, ObjectInherit'
+  }
+  else {
+    $security = New-Object Security.AccessControl.FileSecurity
+    $inheritance = [Security.AccessControl.InheritanceFlags]::None
+  }
+  $security.SetAccessRuleProtection($true, $false)
+  foreach ($sid in @('S-1-5-18', 'S-1-5-32-544')) {
+    $identity = New-Object Security.Principal.SecurityIdentifier $sid
+    $security.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule $identity, 'FullControl', $inheritance, 'None', 'Allow'))
+  }
+  try {
+    if ($item.PSObject.Methods['SetAccessControl']) { $item.SetAccessControl($security) }
+    else { [IO.FileSystemAclExtensions]::SetAccessControl($item, $security) }
+  }
+  catch { throw "Windows no pudo restringir los permisos de $Path ($($_.Exception.Message))." }
 }
 
 function Test-RabbitDlpTcpPort {
