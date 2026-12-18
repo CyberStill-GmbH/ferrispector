@@ -210,8 +210,11 @@ are.
   `fingerprint_text` so the budget, the normalization, and the hash can be
   checked without a document. Behavior of `content_fingerprint` is unchanged
   for the tests that already existed.
-- Agents are not modified. Installing a package that contains this binary does
-  not change what the agent detects until a later change calls the command.
+- This decision does not modify the agents. [ADR 0016](0016-text-v1-agent.md)
+  is the change that calls the command. Until Word and LibreOffice PDFs are in
+  the vector manifest and agree, the console registers a document with this
+  command, not with the Python library, so registration and detection share
+  one extractor.
 - OCR, binary `.doc`, headers and footers, and partial-document similarity stay
   out of scope.
 
@@ -219,5 +222,5 @@ are.
 
 - **Call the Python library from the agent.** Rejected. The Windows agent has no Python runtime, and `rabbitdlp-protect` already ships on the endpoint.
 - **Add a second PDF stack to close the spacing gap in this change.** Rejected. The lockfile stays on pdf-extract. The gap is recorded above and has to be closed with Word and LibreOffice vectors before a match is enabled.
-- **Wire the command into the agent, the policy, and the console now.** Rejected. Registration and detection have to use the same extractor. `ferrispector.py`, `ferrispector.ps1`, and `rabbitdlp-protect.ps1` are unchanged. There is no new event type, policy field, or console screen.
+- **Wire the command into the agent, the policy, and the console in this change.** Rejected here. Registration and detection have to use the same extractor. The agent wiring is [ADR 0016](0016-text-v1-agent.md). The console stays in b89-secops.
 - **Replace `extract-text` with this walk.** Rejected. That command still feeds YARA-X. It reads every Office XML part and keeps line breaks.
