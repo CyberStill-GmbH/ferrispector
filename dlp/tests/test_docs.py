@@ -162,6 +162,18 @@ def verification_tokens(cell: str):
     return [part.strip() for part in text.split(",") if part.strip()]
 
 
+def is_existing_test(token: str) -> bool:
+    """A citation counts as a test when it is a test file or a Rust file with #[test]."""
+    candidate = REPO / token
+    if not candidate.is_file():
+        return False
+    if token.startswith("dlp/tests/") or candidate.name.lower().startswith("test"):
+        return True
+    if candidate.suffix == ".rs" and "#[test]" in candidate.read_text(encoding="utf-8", errors="replace"):
+        return True
+    return False
+
+
 class DocumentationTests(unittest.TestCase):
     def test_repo_root_is_the_ferrispector_tree(self):
         self.assertTrue((REPO / "docs" / "dlp" / "STATUS.md").is_file(), REPO)
@@ -318,6 +330,12 @@ class DocumentationTests(unittest.TestCase):
                         "has no existing repo path and is not 'field test' "
                         f"(cell was {verification!r})"
                     )
+                if status == "Implemented" and not any(is_existing_test(token) for token in paths):
+                    errors.append(
+                        f"{display(path)}:{line_number}: {identifier} is Implemented but cites no "
+                        "existing test (a file under dlp/tests, a file named test*, or a Rust "
+                        f"file that contains #[test]). Cell was {verification!r}"
+                    )
                 if status == "Planned" and not tokens:
                     errors.append(
                         f"{display(path)}:{line_number}: {identifier} is Planned; "
@@ -330,6 +348,39 @@ class DocumentationTests(unittest.TestCase):
                     )
         if errors:
             self.fail(str(len(errors)) + " requirement problem(s):\n" + "\n".join(errors))
+
+    def test_threat_ids_are_unique(self):
+        path = REPO / "docs" / "dlp" / "security" / "THREAT-MODEL.md"
+        text = path.read_text(encoding="utf-8")
+        identifiers = re.findall(r"(?m)^\| (T-\d+) \|", text)
+        self.assertGreater(len(identifiers), 0, "threat index table is missing")
+        duplicates = sorted({item for item in identifiers if identifiers.count(item) > 1})
+        self.assertEqual(duplicates, [], f"duplicate threat ids: {duplicates}")
+
+    def test_rabbitdlp_workflow_defines_the_pilot_jobs(self):
+        """NFR-OPS-001: the workflow is what runs the pilot checks. This does not claim a green run."""
+        text = (REPO / ".github" / "workflows" / "rabbitdlp.yaml").read_text(encoding="utf-8")
+        for job in (
+            "agent-and-packaging:",
+            "wazuh-logtest:",
+            "corpus-with-fork-engine:",
+            "protect-windows:",
+            "protect-linux:",
+        ):
+            self.assertIn(job, text)
+        self.assertIn('python -m unittest discover -s dlp/tests -p "test_*.py"', text)
+        self.assertIn("wazuh-logtest", text)
+        self.assertIn("dlp-promotion-gate.py", text)
+
+    def test_rabbitdlp_actions_are_pinned_to_commits(self):
+        """NFR-SUP-001: every uses: is a 40-character commit, not a floating tag."""
+        uses = re.compile(r"uses:\s+\S+@([0-9a-fA-F]{40})\b")
+        floating = re.compile(r"uses:\s+\S+@(v\d|main|master|latest)\b")
+        for name in ("rabbitdlp.yaml", "rabbitdlp-release.yaml"):
+            text = (REPO / ".github" / "workflows" / name).read_text(encoding="utf-8")
+            pins = uses.findall(text)
+            self.assertGreater(len(pins), 0, name)
+            self.assertIsNone(floating.search(text), name)
 
     def test_mermaid_blocks_start_with_a_known_diagram(self):
         errors = []

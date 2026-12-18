@@ -18,4 +18,4 @@ RabbitDLP is the endpoint DLP product in this repository. The engine is Ferrispe
 | [../../dlp/README.md](../../dlp/README.md) | Directory map and how to run the tests | Endpoint developer |
 | [../../dlp/endpoint/README.md](../../dlp/endpoint/README.md) | Install, update, encrypt, quarantine, uninstall | Operator and endpoint developer |
 
-Requirements and ADRs are checked by `dlp/tests/test_docs.py`. A row marked `Implemented` or `Partial` has to cite a file that exists in this repository. `Planned` rows may use `-`.
+Requirements and ADRs are checked by `dlp/tests/test_docs.py`. A row marked `Partial` has to cite a file that exists in this repository. A row marked `Implemented` has to cite an existing test: a file under `dlp/tests/`, a file whose name starts with `test`, or a Rust file that contains `#[test]`. `Planned` rows may use `-`.
