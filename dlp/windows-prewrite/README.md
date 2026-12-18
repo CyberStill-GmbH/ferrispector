@@ -1,7 +1,7 @@
 # Windows pre-write channel (minifilter design)
 
 Phase 2 channel for USB and egress folders on Windows. Decision record:
-[ADR 0016](../../docs/dlp/adr/0016-windows-minifilter-prewrite.md).
+[ADR 0021](../../docs/dlp/adr/0021-windows-minifilter-prewrite.md).
 
 This directory ships the **driver design**, the **userspace policy bridge**, and a
 **simulator** used by tests. It does **not** ship a loadable production driver.
