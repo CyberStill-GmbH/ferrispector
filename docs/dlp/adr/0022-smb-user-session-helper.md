@@ -1,4 +1,4 @@
-# 0020. SMB shares: user-session helper that sees mapped drives
+# 0022. SMB shares: user-session helper that sees mapped drives
 
 ## Status
 

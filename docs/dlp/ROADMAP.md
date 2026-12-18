@@ -156,4 +156,4 @@ Decisions are Architecture Decision Records. The index, including status, is
 | [0017](adr/0017-exact-data-match.md) | Salted `edm-v1` hashes. Off until the catalog enables them. Agents unwired. |
 | [0018](adr/0018-shingle-similarity.md) | `shingle-v1` similarity behind a feature flag. Not `text-v1`. |
 | [0019](adr/0019-ocr-optional.md) | OCR flag defaults off. No engine is wired. |
-| [0020](adr/0020-smb-user-session-helper.md) | Proposed: SMB uses a user-session helper that sees mapped drives; file-server screens stay a later option. |
+| [0022](adr/0022-smb-user-session-helper.md) | Proposed: SMB uses a user-session helper that sees mapped drives; file-server screens stay a later option. |
