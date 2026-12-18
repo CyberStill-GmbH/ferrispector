@@ -1,4 +1,4 @@
-use std::fmt::Debug;
+use std::fmt::{self, Debug};
 use std::fs::{File, Metadata};
 use std::io::BufRead;
 use std::path::{Path, PathBuf};
@@ -7,14 +7,15 @@ use std::time::{Duration, Instant};
 use std::{io, thread};
 
 use anyhow::{Context, bail};
-use crossbeam::channel::{RecvTimeoutError, SendError, Sender};
-use crossterm::tty::IsTty;
-use globwalk::FileType;
-use indicatif::{ProgressBar, ProgressStyle};
+use crossbeam::channel::{RecvTimeoutError, SendError, Sender, TryRecvError};
+use ignore::overrides::OverrideBuilder;
+use walkdir::WalkDir;
 
-pub trait Draw {
-    fn draw(&self, width: usize) -> String;
-}
+use crate::console::{Console, Draw};
+
+mod exclusions;
+pub use exclusions::Exclusions;
+use exclusions::ParentCache;
 
 /// Walks the files in a directory or a text file containing file paths,
 /// running a given function for each file.
@@ -43,6 +44,8 @@ pub struct Walker<'a> {
     /// A list of filters applied to the files being walked, those that don't
     /// match at least one of the filters are ignored.
     filters: Vec<String>,
+    /// Literal paths to skip, together with their descendants.
+    exclusions: Exclusions,
     /// When walking a directory, the maximum recursion depth. `None` means
     /// no limit.
     max_depth: Option<usize>,
@@ -59,6 +62,7 @@ impl<'a> Walker<'a> {
         Self {
             path,
             filters: Vec::new(),
+            exclusions: Exclusions::default(),
             file_list: false,
             max_depth: None,
             metadata_filter: None,
@@ -73,6 +77,7 @@ impl<'a> Walker<'a> {
         Self {
             path,
             filters: Vec::new(),
+            exclusions: Exclusions::default(),
             file_list: true,
             max_depth: None,
             metadata_filter: None,
@@ -106,6 +111,13 @@ impl<'a> Walker<'a> {
     ///
     pub fn filter(&mut self, filter: &str) -> &mut Self {
         self.filters.push(filter.to_string());
+        self
+    }
+
+    /// Sets the literal paths excluded from the walk, together with their
+    /// descendants.
+    pub fn exclusions(&mut self, exclusions: Exclusions) -> &mut Self {
+        self.exclusions = exclusions;
         self
     }
 
@@ -144,6 +156,10 @@ impl<'a> Walker<'a> {
     {
         if self.file_list && self.path == Path::new("-") {
             return self.walk_file_list(f, e);
+        }
+
+        if !self.file_list && self.exclusions.contains(self.path) {
+            return Ok(());
         }
 
         let metadata =
@@ -199,8 +215,12 @@ impl<'a> Walker<'a> {
         E: FnMut(anyhow::Error) -> anyhow::Result<()>,
         I: Iterator<Item = io::Result<String>>,
     {
+        let mut parents = ParentCache::default();
         for line in lines {
             let path = PathBuf::from(line?);
+            if self.exclusions.contains_cached(&path, &mut parents) {
+                continue;
+            }
             let metadata = match path
                 .metadata()
                 .with_context(|| format!("can't open `{}`", path.display()))
@@ -226,39 +246,64 @@ impl<'a> Walker<'a> {
         F: FnMut(&Path) -> anyhow::Result<()>,
         E: FnMut(anyhow::Error) -> anyhow::Result<()>,
     {
-        // Strip the ./ prefix (.\ in Windows), if present. Except for ".",
-        // "./" and ".\". This is a workaround for a bug in globwalk that
-        // causes a panic.
-        // https://github.com/VirusTotal/yara-x/issues/280
-        // https://github.com/Gilnaa/globwalk/issues/28
-        let path = if self.path.as_os_str().len() > 2 {
-            self.path
-                .strip_prefix(if cfg!(target_os = "windows") {
-                    r#".\"#
-                } else {
-                    "./"
-                })
-                .unwrap_or(self.path)
-        } else {
-            self.path
-        };
-
-        let mut builder = if self.filters.is_empty() {
-            globwalk::GlobWalkerBuilder::from_patterns(path, &["**"])
-        } else {
-            globwalk::GlobWalkerBuilder::from_patterns(
-                path,
-                self.filters.iter().as_ref(),
-            )
-        };
-
-        builder = builder.file_type(FileType::FILE);
-
-        if let Some(max_depth) = self.max_depth {
-            builder = builder.max_depth(max_depth + 1);
+        // Precompute exclusions relative to the walk root once so each entry
+        // can be checked without allocating. If the root itself (or any of its
+        // ancestors, including via symlinks) is excluded, skip the walk
+        // altogether.
+        let scope = self.exclusions.scope(self.path);
+        if scope.root_excluded() {
+            return Ok(());
         }
 
-        for entry in builder.build()? {
+        // Compile glob filters (if any) using `ignore`'s override matcher.
+        // Patterns are matched against root-relative paths (already stripped
+        // of `self.path`), so the override root is empty. When no filters are
+        // configured (e.g., `yr scan`), skip glob matching entirely.
+        let patterns = if self.filters.is_empty() {
+            None
+        } else {
+            let mut builder = OverrideBuilder::new("");
+            for filter in &self.filters {
+                // In `ignore`, a bare `*` matches inside subdirectories too;
+                // anchor it as `/*` so it only matches top-level entries,
+                // preserving `globwalk`'s behavior.
+                builder.add(if filter == "*" { "/*" } else { filter })?;
+            }
+            Some(builder.build()?)
+        };
+
+        // Configure `WalkDir`. `self.max_depth` counts subdirectory levels
+        // below the root (`0` means direct files only), whereas `WalkDir`
+        // counts the root itself as depth `0`, hence `max_depth + 1`.
+        let mut walker = WalkDir::new(self.path);
+        if let Some(max_depth) = self.max_depth {
+            walker = walker.max_depth(max_depth + 1);
+        }
+
+        // Filter entries before `WalkDir` descends into directories so
+        // excluded or ignored subtrees are pruned without being opened.
+        let entries = walker.into_iter().filter_entry(|entry| {
+            let relative = entry.path().strip_prefix(self.path).unwrap();
+
+            // Skip any explicitly excluded file or directory subtree.
+            if scope.excludes(relative) {
+                return false;
+            }
+
+            // Always enter the root directory (empty relative path) and pass
+            // non-directory entries through to the loop below.
+            if relative.as_os_str().is_empty() || !entry.file_type().is_dir() {
+                return true;
+            }
+
+            // Prune directories explicitly ignored by a negated `!` glob
+            // filter.
+            patterns
+                .as_ref()
+                .is_none_or(|p| !p.matched(relative, true).is_ignore())
+        });
+
+        for entry in entries {
             let entry = match entry {
                 Ok(e) => e,
                 Err(err) => {
@@ -270,15 +315,62 @@ impl<'a> Walker<'a> {
                 }
             };
 
-            match entry.metadata() {
-                Ok(metadata) => {
-                    if self.pass_metadata_filter(metadata)
-                        && let Err(err) = f(entry.path())
+            let file_type = entry.file_type();
+            let is_symlink = file_type.is_symlink();
+
+            // Only process regular files and symlinks (symlink targets are
+            // checked below so only links to regular files are followed).
+            if !file_type.is_file() && !is_symlink {
+                continue;
+            }
+
+            // When glob filters are active, only keep entries matching at least
+            // one positive (whitelist) pattern. Checking this before resolving
+            // symlinks avoids extra `stat` calls on non-matching links.
+            if let Some(patterns) = &patterns
+                && !patterns
+                    .matched(
+                        entry.path().strip_prefix(self.path).unwrap(),
+                        false,
+                    )
+                    .is_whitelist()
+            {
+                continue;
+            }
+
+            let metadata = if is_symlink {
+                match entry.path().metadata() {
+                    Ok(metadata) if metadata.is_file() => metadata,
+                    // Skip symlinks pointing to directories or special files
+                    // (FIFOs, sockets, devices).
+                    Ok(_) => continue,
+                    // Report permission errors, but skip dangling, cyclic, or
+                    // otherwise unresolvable symlinks silently.
+                    Err(err)
+                        if err.kind() == io::ErrorKind::PermissionDenied =>
                     {
-                        e(err)?
+                        e(anyhow::Error::new(err).context(format!(
+                            "can't open `{}`",
+                            entry.path().display()
+                        )))?;
+                        continue;
+                    }
+                    Err(_) => continue,
+                }
+            } else {
+                match entry.metadata() {
+                    Ok(metadata) => metadata,
+                    Err(err) => {
+                        e(err.into())?;
+                        continue;
                     }
                 }
-                Err(err) => e(err.into())?,
+            };
+
+            if self.pass_metadata_filter(metadata)
+                && let Err(err) = f(entry.path())
+            {
+                e(err)?;
             }
         }
 
@@ -413,6 +505,14 @@ impl<'a> ParWalker<'a> {
         self
     }
 
+    /// Sets the literal paths excluded from the walk.
+    ///
+    /// See [`Walker::exclusions`] for details.
+    pub fn exclusions(&mut self, exclusions: Exclusions) -> &mut Self {
+        self.walker.exclusions(exclusions);
+        self
+    }
+
     /// Adds a glob pattern that controls which files will be processed.
     ///
     /// See [`Walker::filter`] for details.
@@ -432,13 +532,12 @@ impl<'a> ParWalker<'a> {
     /// Runs `action` on every file.
     ///
     /// See [`ParWalker`] for details.
-    pub fn walk<S, T, I, A, F, D, E>(
+    pub fn walk<S, T, I, A, F, E>(
         self,
         state: S,
         init: I,
         action: A,
         finalize: F,
-        on_walk_done: D,
         error: E,
     ) -> thread::Result<S>
     where
@@ -449,7 +548,6 @@ impl<'a> ParWalker<'a> {
             + Sync
             + Copy,
         F: Fn(&T, &Sender<Message>) + Send + Copy + Sync,
-        D: Fn(&Sender<Message>),
         E: Fn(anyhow::Error, &Sender<Message>) -> anyhow::Result<()>
             + Send
             + Copy,
@@ -477,6 +575,12 @@ impl<'a> ParWalker<'a> {
             let (msg_send, msg_recv) =
                 crossbeam::channel::unbounded::<Message>();
 
+            // Zero-capacity cancellation channel. `output_messages` owns the
+            // sole sender and drops it upon receiving `Message::Abort`,
+            // broadcasting disconnect to all worker threads and the walker.
+            let (cancel_send, cancel_recv) =
+                crossbeam::channel::bounded::<()>(0);
+
             let state = Arc::new(state);
 
             // Spawn the threads that will do the actual job. These threads
@@ -484,18 +588,40 @@ impl<'a> ParWalker<'a> {
             for _ in 0..num_threads {
                 let paths_recv = paths_recv.clone();
                 let msg_send = msg_send.clone();
+                let cancel_recv = cancel_recv.clone();
                 let state = state.clone();
                 threads.push(s.spawn(move |_| {
                     let mut per_thread_obj = init(&state, &msg_send);
-                    for path in paths_recv {
+                    loop {
+                        let path = crossbeam::channel::select_biased! {
+                            recv(cancel_recv) -> _ => break,
+                            recv(paths_recv) -> path => match path {
+                                Ok(path) => path,
+                                Err(_) => break,
+                            }
+                        };
+
                         let start_time = Instant::now();
                         let res = action(
                             &state,
                             &msg_send,
-                            path.to_path_buf(),
+                            path,
                             &mut per_thread_obj,
                         );
                         let t_active = start_time.elapsed();
+
+                        if let Err(err) = res {
+                            if matches!(
+                                cancel_recv.try_recv(),
+                                Err(TryRecvError::Disconnected)
+                            ) {
+                                break;
+                            }
+                            if error(err, &msg_send).is_err() {
+                                let _ = msg_send.send(Message::Abort);
+                                break;
+                            }
+                        }
 
                         if let Some(limit) = cpu_limit
                             && limit < 100
@@ -514,50 +640,62 @@ impl<'a> ParWalker<'a> {
                             let t_sleep = t_active.mul_f64(
                                 (100.0 - limit as f64) / limit as f64,
                             );
-                            if !t_sleep.is_zero() {
-                                thread::sleep(t_sleep);
+                            if !t_sleep.is_zero()
+                                && cancel_recv.recv_timeout(t_sleep)
+                                    == Err(RecvTimeoutError::Disconnected)
+                            {
+                                break;
                             }
-                        }
-
-                        if let Err(err) = res
-                            && error(err, &msg_send).is_err()
-                        {
-                            let _ = msg_send.send(Message::Abort);
-                            break;
                         }
                     }
                     finalize(&per_thread_obj, &msg_send);
                 }));
             }
 
-            // Span a thread that walks the directory and puts file paths in
+            // Each worker thread owns a clone of the receiver. Drop the
+            // original so the channel disconnects once all workers exit (e.g.
+            // on timeout); otherwise the walker thread blocks forever in
+            // `send` once the bounded channel fills up.
+            drop(paths_recv);
+
+            // Spawn a thread that walks the directory and puts file paths in
             // the channel.
             threads.push(s.spawn(move |_| {
                 let res = self.walker.walk(
-                    |file_path| Ok(paths_send.send(file_path.to_path_buf())?),
+                    |file_path| {
+                        crossbeam::channel::select_biased! {
+                            recv(cancel_recv) -> _ => Err(WalkAborted.into()),
+                            send(paths_send, file_path.to_path_buf()) -> res => {
+                                Ok(res?)
+                            }
+                        }
+                    },
                     |err| {
-                        // If an error occurs while sending the file path
-                        // through the channel, abort the walk.
-                        if err.is::<SendError<PathBuf>>() {
+                        // Stop walking if the walk was aborted or all workers
+                        // exited and closed the paths channel.
+                        if err.is::<WalkAborted>()
+                            || err.is::<SendError<PathBuf>>()
+                        {
                             return Err(err);
                         }
 
                         // Invoke the error callback and abort the walk if the
                         // callback returns error.
-                        if let Err(err) = error(err, &msg_send) {
+                        if error(err, &msg_send).is_err() {
                             let _ = msg_send.send(Message::Abort);
-                            return Err(err);
+                            return Err(WalkAborted.into());
                         }
 
-                        // Keep walking the directory tree.
                         Ok(())
                     },
                 );
 
+                // Don't report errors caused by an already-aborted walk.
                 if let Err(err) = res
-                    && error(err, &msg_send).is_err()
+                    && !err.is::<WalkAborted>()
+                    && !err.is::<SendError<PathBuf>>()
                 {
-                    let _ = msg_send.send(Message::Abort);
+                    let _ = error(err, &msg_send);
                 }
             }));
 
@@ -565,111 +703,146 @@ impl<'a> ParWalker<'a> {
 
             output_messages(
                 render_period,
-                Instant::now(),
                 msg_recv,
+                cancel_send,
                 state.clone(),
             );
 
             threads.into_iter().for_each(|thread| thread.join().unwrap());
-
-            let (msg_send, msg_recv) =
-                crossbeam::channel::bounded::<Message>(32);
-
-            let handle = {
-                let state = state.clone();
-                thread::spawn(move || {
-                    output_messages(
-                        render_period,
-                        Instant::now(),
-                        msg_recv,
-                        state.clone(),
-                    );
-                })
-            };
-
-            // let `on_walk_done` send messages to the console
-            on_walk_done(&msg_send);
-
-            // close the channel *before* joining the thread (`handle.join()`)
-            // this sends a signal through the channel to the listening threads to disconnect
-            // otherwise, trying to `handle.join()` will cause a deadlock
-            drop(msg_send);
-
-            handle.join().unwrap();
 
             Arc::<S>::try_unwrap(state).unwrap()
         })
     }
 }
 
+/// Sentinel error used internally to unwind `Walker::walk` after cancellation
+/// without invoking the user's error callback a second time.
+#[derive(Debug)]
+struct WalkAborted;
+
+impl fmt::Display for WalkAborted {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("walk aborted")
+    }
+}
+
+impl std::error::Error for WalkAborted {}
+
+/// Consumes messages emitted by the walker and worker threads from `msg_recv`
+/// until all senders are dropped, printing [`Message::Info`] to stdout and
+/// [`Message::Error`] to stderr.
+///
+/// When running in an interactive terminal, it also redraws `state` at most
+/// once every `render_period` and clears the progress display once the channel
+/// disconnects.
+///
+/// This function owns the sole sender (`cancel_send`) of the cancellation
+/// channel. Upon receiving [`Message::Abort`], it drops `cancel_send` to
+/// broadcast cancellation to all worker threads and the walker, then continues
+/// draining `msg_recv` until every thread exits and drops its message sender
+/// so in-flight output is flushed and workers never encounter a disconnected
+/// output channel.
 fn output_messages<S>(
     render_period: Duration,
-    last_render: Instant,
     msg_recv: crossbeam::channel::Receiver<Message>,
+    cancel_send: Sender<()>,
     state: Arc<S>,
 ) where
     S: Draw,
 {
-    let mut last_render = last_render;
-
-    // `pb` will be `None` if the `stderr-logs` feature is enabled or if
-    // either stdout or stderr is not a tty (for example when any of them
-    // are redirected to a file).
-    let pb = if cfg!(feature = "stderr-logs") {
-        None
-    } else if io::stdout().is_tty() && io::stderr().is_tty() {
-        let pb = ProgressBar::new_spinner();
-        pb.set_style(
-            ProgressStyle::default_spinner().template("{msg}").unwrap(),
-        );
-        Some(pb)
-    } else {
-        None
+    let mut cancel_send = Some(cancel_send);
+    let Some(mut console) = Console::new() else {
+        for msg in msg_recv {
+            match msg {
+                Message::Info(s) => println!("{s}"),
+                Message::Error(s) => eprintln!("{s}"),
+                Message::Abort => {
+                    cancel_send.take();
+                }
+            }
+        }
+        return;
     };
 
+    let mut last_render = Instant::now();
+
     loop {
-        match msg_recv.recv_timeout(render_period) {
-            Ok(Message::Info(s)) => {
-                if let Some(pb) = &pb {
-                    pb.suspend(|| println!("{s}"));
-                } else {
-                    println!("{s}")
-                }
-            }
-            Ok(Message::Error(s)) => {
-                if let Some(pb) = &pb {
-                    pb.suspend(|| eprintln!("{s}"));
-                } else {
-                    eprintln!("{s}")
-                }
-            }
+        let remaining = render_period.saturating_sub(last_render.elapsed());
+
+        match msg_recv.recv_timeout(remaining) {
+            Ok(Message::Info(s)) => console.emit_stdout(s),
+            Ok(Message::Error(s)) => console.emit_stderr(s),
             Ok(Message::Abort) => {
-                break;
+                cancel_send.take();
             }
-            Err(RecvTimeoutError::Disconnected) => {
-                break;
-            }
+            Err(RecvTimeoutError::Disconnected) => break,
             Err(RecvTimeoutError::Timeout) => {}
         }
 
-        if let Some(pb) = &pb
-            && Instant::elapsed(&last_render) > render_period
-        {
-            let width = crossterm::terminal::size()
-                .map(|(w, _)| w as usize)
-                .unwrap_or(80);
-            pb.set_message(state.draw(width));
+        if last_render.elapsed() >= render_period {
+            console.draw(state.as_ref());
             last_render = Instant::now();
         }
     }
 
-    if let Some(pb) = pb {
-        pb.finish_and_clear();
-    }
+    console.finish();
 }
 
 pub enum Message {
     Info(String),
     Error(String),
     Abort,
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    use assert_fs::TempDir;
+    use assert_fs::prelude::*;
+
+    use super::*;
+
+    #[derive(Debug, Default)]
+    struct TestState {
+        processed: AtomicUsize,
+    }
+
+    impl Draw for TestState {
+        fn draw(&self, _width: usize) -> String {
+            String::new()
+        }
+    }
+
+    #[test]
+    fn abort_stops_other_workers_and_walker() {
+        let temp_dir = TempDir::new().unwrap();
+        for i in 0..300 {
+            temp_dir.child(format!("{i}.file")).write_str("x").unwrap();
+        }
+
+        let mut walker = ParWalker::path(temp_dir.path());
+        walker.num_threads(4);
+
+        let state = walker
+            .walk(
+                TestState::default(),
+                |_, _| (),
+                |state, _output, _path, _| {
+                    let n = state.processed.fetch_add(1, Ordering::Relaxed);
+                    if n == 0 {
+                        bail!("fatal error");
+                    }
+                    // Keep other workers busy briefly so they observe the abort
+                    // before draining all remaining files.
+                    thread::sleep(Duration::from_millis(5));
+                    Ok(())
+                },
+                |_, _| {},
+                |err, _output| Err(err),
+            )
+            .unwrap();
+
+        assert!(state.processed.load(Ordering::Relaxed) < 300);
+    }
 }
