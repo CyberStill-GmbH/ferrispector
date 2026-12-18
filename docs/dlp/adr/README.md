@@ -11,7 +11,7 @@ Records for RabbitDLP.
 | 0005 | [Package contract pins accepted engines and releases bundle the fork-built engine](0005-pinned-engines-and-fork-releases.md) | Accepted |
 | 0006 | [Supply chain: GitHub Releases with checksums, SBOM, provenance, and a signing hook](0006-supply-chain-releases.md) | Accepted |
 | 0007 | [Wazuh as event transport and SIEM, with a reserved rule range](0007-wazuh-event-transport.md) | Accepted |
-| 0008 | [Prevention strategy: Purview Endpoint DLP where licensed, native pre-write hooks otherwise](0008-prevention-strategy.md) | Accepted |
+| 0008 | [Prevention strategy: Purview Endpoint DLP where licensed, native pre-write hooks otherwise](0008-prevention-strategy.md) | Superseded |
 | 0009 | [Validator rules require the Ferrispector engine](0009-validator-rules-require-ferrispector-engine.md) | Accepted |
 | 0010 | [text-v1 fingerprint in rabbitdlp-protect](0010-text-v1-fingerprint.md) | Accepted |
 | 0011 | [Unified Rust agent embedding the engine](0011-unified-rust-agent.md) | Proposed |
@@ -22,5 +22,22 @@ Records for RabbitDLP.
 | 0017 | [Exact data match with salted identifier hashes](0017-exact-data-match.md) | Accepted |
 | 0018 | [Partial-document similarity by word shingles](0018-shingle-similarity.md) | Accepted |
 | 0019 | [Optional OCR stays off, and no engine is wired](0019-ocr-optional.md) | Accepted |
+| 0029 | [RabbitDLP changes merge to rabbitdlp/consolidate](0029-merge-target-consolidate.md) | Accepted |
+| 0030 | [Native channel blocks; Purview is not the prevention path](0030-native-blocks-instead-of-purview.md) | Accepted |
+| 0031 | [Default-on detection is six credential rules; other detectors stay off](0031-default-on-credential-rules.md) | Accepted |
+| 0032 | [Code comments in Spanish, at file start and strategic spots](0032-spanish-code-comments.md) | Accepted |
+| 0033 | [Scan only administrator-approved watch roots](0033-watch-roots-only.md) | Accepted |
+| 0034 | [Exact-file catalog is SHA-256 only; quarantine is limited to that match](0034-exact-sha256-catalog.md) | Accepted |
+| 0035 | [Agent archive text comes from rabbitdlp-protect, not yr --scan-archives](0035-extract-text-not-scan-archives.md) | Accepted |
+| 0036 | [The last applied policy stays in force when the control plane is unreachable](0036-offline-last-policy.md) | Accepted |
+| 0037 | [Enrollment token comes from a hidden prompt or a root-only file](0037-enrollment-token-not-on-argv.md) | Accepted |
+| 0038 | [Endpoint updates come from the enrollment origin and must match the catalog SHA-256](0038-update-from-enrollment-origin.md) | Accepted |
+| 0039 | [Windows USB control uses local removable-storage policy and does not overwrite GPO](0039-windows-usb-local-policy.md) | Accepted |
+| 0040 | [Interim browser control is a site block, not content inspection](0040-browser-site-block.md) | Accepted |
+| 0041 | [Mail control is Exchange transport rules, audit first, without Purview](0041-exchange-transport-rules.md) | Accepted |
+| 0042 | [Shipping agents stay PowerShell on Windows and Python on Unix](0042-script-agents-until-rust.md) | Accepted |
+| 0043 | [Detection quality is a synthetic corpus and a promotion gate](0043-synthetic-corpus-promotion-gate.md) | Accepted |
+| 0044 | [Each platform ships a graphical installer around a contract-checked package](0044-graphical-installers.md) | Accepted |
+| 0045 | [rabbitdlp-protect is its own crate, outside the YARA-X workspace](0045-protect-crate-outside-workspace.md) | Accepted |
 
 Style is MADR: status, date, context, decision, consequences, alternatives. Status is one of Proposed, Accepted, Superseded, Deprecated.
