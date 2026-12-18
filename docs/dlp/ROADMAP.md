@@ -94,9 +94,13 @@ below in the order listed.
 - Port `document_fingerprint` (PDF/DOCX normalized text, `text-v1`) to Rust, wire it into the
   agent and the console's "register document" flow, so converted copies of a registered
   document are recognized.
-- Exact data match: salted hashes of customer identifiers distributed in the policy.
-- Partial-document similarity (shingling) for edited copies, behind a feature flag.
-- Optional OCR for images and scanned PDFs, off by default because of CPU cost.
+- Exact data match (`edm-v1`) hashes identifiers with a policy salt
+  ([ADR 0017](adr/0017-exact-data-match.md)). The matcher stays off unless the catalog sets
+  `enabled` to true. The agents do not call it yet.
+- Partial-document similarity (`shingle-v1`) compares edited copies behind a feature flag
+  ([ADR 0018](adr/0018-shingle-similarity.md)). It is not `text-v1`. The agents do not call it yet.
+- OCR stays off by default. No engine is wired: an enabled request returns `ocr_unavailable`
+  ([ADR 0019](adr/0019-ocr-optional.md)). Scans are still not read.
 
 **Exit criteria**: corpus grows to cover each new detector; promotion gate shows no
 regressions; Privacy signs off thresholds for personal-data detectors.
@@ -149,3 +153,6 @@ Decisions are Architecture Decision Records. The index, including status, is
 | [0013](adr/0013-linux-fanotify-and-usbguard.md) | Proposed: what fanotify can and cannot deny before a write. |
 | [0014](adr/0014-windows-private-acls.md) | Fresh DACL by SID via `SetAccessControl`. |
 | [0015](adr/0015-line-endings.md) | `dlp/**` is LF; `.ps1` and `.iss` are CRLF. |
+| [0017](adr/0017-exact-data-match.md) | Salted `edm-v1` hashes. Off until the catalog enables them. Agents unwired. |
+| [0018](adr/0018-shingle-similarity.md) | `shingle-v1` similarity behind a feature flag. Not `text-v1`. |
+| [0019](adr/0019-ocr-optional.md) | OCR flag defaults off. No engine is wired. |
