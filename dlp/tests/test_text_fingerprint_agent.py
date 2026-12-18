@@ -134,6 +134,27 @@ class TextFingerprintAgentTest(unittest.TestCase):
         self.assertEqual(self.fingerprint_calls(), [])
         self.assertEqual(events(self.config["events_path"]), [])
 
+    def test_quarantine_works_when_fchmod_is_missing(self):
+        # Windows Python 3.12 has no os.fchmod. Quarantine writes its record with atomic_json.
+        path = self.write_pdf()
+        file_hash = hashlib.sha256(path.read_bytes()).hexdigest()
+        (self.data / "fingerprints.sha256").write_text(file_hash + "\n", encoding="ascii")
+        self.catalog(FP)
+        self.fingerprint_payload = {"status": "failed", "code": "no_text"}
+        self.state["quarantine_exact_fingerprints"] = True
+        saved = agent.os.fchmod
+        try:
+            del agent.os.fchmod
+            self.assertEqual(agent.process_file(self.config, path, self.state), "examined")
+        finally:
+            agent.os.fchmod = saved
+        found = events(self.config["events_path"])
+        self.assertEqual([event["yara_rule_id"] for event in found], ["B89_DLP_EXACT_FILE_FINGERPRINT"])
+        self.assertEqual(found[0]["quarantine_status"], "quarantined")
+        self.assertFalse(path.exists())
+        records = Path(self.config["quarantine_path"]) / "records"
+        self.assertEqual(list(records.glob(".ferrispector-*")), [])
+
     def test_soft_miss_keeps_the_exact_sha256_catalog(self):
         path = self.write_pdf()
         file_hash = hashlib.sha256(path.read_bytes()).hexdigest()

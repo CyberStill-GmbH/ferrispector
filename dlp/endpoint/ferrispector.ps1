@@ -384,6 +384,17 @@ function Get-FerrispectorOptionalPolicyList {
   return ,$items
 }
 
+function Get-FerrispectorAppliedTextFingerprints {
+  # An if-expression that yields an empty array becomes $null when assigned. AllowEmptyCollection
+  # still rejects $null, so an omitted fingerprintsTextV1 with an empty local catalog made every
+  # sync throw and the endpoint never acknowledged the console policy.
+  param($PolicyList)
+  if ($null -ne $PolicyList) { $items = @($PolicyList) }
+  else { $items = @($script:TextFingerprintSet.Keys) }
+  if ($null -eq $items) { $items = @() }
+  return ,([string[]]$items)
+}
+
 function Read-FerrispectorTextFingerprints {
   param([Parameter(Mandatory = $true)][string] $Path)
   $set = @{}
@@ -922,7 +933,7 @@ function Sync-FerrispectorPolicy {
       }
     }
     $previousText = (@($script:TextFingerprintSet.Keys) | Sort-Object) -join "`n"
-    $appliedText = if ($null -ne $textFingerprints) { @($textFingerprints) } else { @($script:TextFingerprintSet.Keys) }
+    $appliedText = Get-FerrispectorAppliedTextFingerprints -PolicyList $textFingerprints
     Set-FerrispectorPolicyState -EnabledRuleIds $applied -Fingerprints $policy.fingerprintsSha256 `
       -TextFingerprints $appliedText `
       -QuarantineExactFingerprints $policy.quarantineExactFingerprints -UsbControl $policy.usbControl `

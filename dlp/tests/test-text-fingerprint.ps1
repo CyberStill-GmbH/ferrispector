@@ -167,6 +167,11 @@ Assert-That ($null -ne $emptyList -and @($emptyList).Count -eq 0) 'an empty JSON
 $nullJson = '{"fingerprintsTextV1":null}' | ConvertFrom-Json
 $nullList = Get-FerrispectorOptionalPolicyList -Policy $nullJson -Name 'fingerprintsTextV1'
 Assert-That ($null -ne $nullList -and @($nullList).Count -eq 0) 'a present null clears the catalog; PowerShell 5.1 cannot tell it from []'
+$script:TextFingerprintSet = @{}
+$kept = Get-FerrispectorAppliedTextFingerprints -PolicyList $null
+Assert-That ($null -ne $kept -and @($kept).Count -eq 0) 'an omitted field keeps an empty local catalog as an empty list'
+$cleared = Get-FerrispectorAppliedTextFingerprints -PolicyList $emptyList
+Assert-That ($null -ne $cleared -and @($cleared).Count -eq 0) 'a present empty catalog stays an empty list'
 
 $script:RulesHash = '11' * 32
 Set-FerrispectorPolicyState -EnabledRuleIds @() -Fingerprints @() -TextFingerprints @() `

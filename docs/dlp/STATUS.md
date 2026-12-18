@@ -58,7 +58,7 @@ An enterprise endpoint DLP is usually judged on six capabilities. RabbitDLP toda
 
 | Evidence | Method | Does not cover |
 |---|---|---|
-| 90 Python unit tests: agent, package contract, installers, updater | `python -m unittest discover -s dlp/tests` | Real hosts |
+| 91 Python unit tests: agent, package contract, installers, updater | `python -m unittest discover -s dlp/tests` | Real hosts |
 | Wazuh rules | `wazuh-logtest` against Wazuh Manager 4.14.8 in a container (53 events) | Events from a real endpoint |
 | Detection quality | Corpus of 55 synthetic cases, accepted matrix: 43 pass, 7 known gaps | The SOC has not formally accepted the matrix |
 | Windows encryption | Real agent from a built package, unprivileged | Physical USB, elevated install, Explorer/Office copy paths |

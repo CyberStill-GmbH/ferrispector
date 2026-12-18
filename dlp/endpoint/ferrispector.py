@@ -310,18 +310,29 @@ def atomic_json(path, value):
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     fd, temp = tempfile.mkstemp(prefix=".ferrispector-", dir=str(path.parent))
     try:
-        os.fchmod(fd, 0o600)
+        # Python 3.12 on Windows has no os.fchmod. Calling it leaves the descriptor open,
+        # and Windows then refuses to delete the temporary file (WinError 32).
+        if hasattr(os, "fchmod"):
+            os.fchmod(fd, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            fd = None
             json.dump(value, stream, separators=(",", ":"), ensure_ascii=True)
             stream.write("\n")
             stream.flush()
             os.fsync(stream.fileno())
+        if not hasattr(os, "fchmod"):
+            os.chmod(temp, 0o600)
         os.replace(temp, path)
         os.chmod(path, 0o600)
     finally:
+        if fd is not None:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
         try:
             os.unlink(temp)
-        except FileNotFoundError:
+        except OSError:
             pass
 
 
