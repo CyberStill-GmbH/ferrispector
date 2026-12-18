@@ -15,6 +15,7 @@ deploying.
 | [`integrations/wazuh/`](integrations/wazuh/README.md) | Wazuh rules 101110-101129 and agent groups |
 | [`integrations/m365-exchange/`](integrations/m365-exchange/README.md) | Exchange Online transport rules for credentials in mail |
 | [`integrations/windows-egress-channels/`](integrations/windows-egress-channels/README.md) | Browser site-block policies |
+| [`browser/`](browser/README.md) | Edge/Chrome extension and native-messaging host for uploads and paste |
 
 Documentation:
 
@@ -36,7 +37,7 @@ Requirements: Python 3.10+, PowerShell 5.1+ (Windows tests), Rust stable for `pr
 engine.
 
 ```sh
-# Agent, package contract, installers, updater (Linux root-only tests are skipped)
+# Agent, package contract, installers, updater, browser channel (Linux root-only tests are skipped)
 python -m unittest discover -s dlp/tests -p "test_*.py" -v
 
 # Wazuh rules against synthetic events (offline)

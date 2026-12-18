@@ -206,4 +206,39 @@
     </mitre>
     <group>b89_dlp,b89_endpoint,b89_dlp_protection,</group>
   </rule>
+  <!--
+    Canal del navegador (101131-101133). 101130 queda libre para la huella text-v1.
+    El host nativo escribe disposition detected|blocked|allowed_by_exception|encrypted.
+    Nunca ruta, nombre de archivo, URL ni contenido. detected reutiliza match / 101110.
+  -->
+  <rule id="101131" level="10">
+    <decoded_as>json</decoded_as>
+    <field name="integration">^b89_ferrispector$</field>
+    <field name="event_type">^channel_block$</field>
+    <field name="disposition">^blocked$</field>
+    <description>B89 DLP: se bloqueó una subida o un pegado con datos sensibles en el navegador de $(endpoint) ($(site_class), regla $(yara_rule_id)).</description>
+    <options>no_full_log</options>
+    <mitre>
+      <id>T1567</id>
+    </mitre>
+    <group>b89_dlp,b89_endpoint,b89_dlp_browser,</group>
+  </rule>
+  <rule id="101132" level="6">
+    <decoded_as>json</decoded_as>
+    <field name="integration">^b89_ferrispector$</field>
+    <field name="event_type">^channel_exception$</field>
+    <field name="disposition">^allowed_by_exception$</field>
+    <description>B89 DLP: una excepción vigente permitió una subida o un pegado clasificado en el navegador de $(endpoint) ($(site_class), regla $(yara_rule_id)).</description>
+    <options>no_full_log</options>
+    <group>b89_dlp,b89_endpoint,b89_dlp_browser,</group>
+  </rule>
+  <rule id="101133" level="8">
+    <decoded_as>json</decoded_as>
+    <field name="integration">^b89_ferrispector$</field>
+    <field name="event_type">^channel_encrypted$</field>
+    <field name="disposition">^encrypted$</field>
+    <description>B89 DLP: el canal del navegador registró disposition encrypted en $(endpoint) ($(site_class), regla $(yara_rule_id)).</description>
+    <options>no_full_log</options>
+    <group>b89_dlp,b89_endpoint,b89_dlp_browser,</group>
+  </rule>
 </group>
