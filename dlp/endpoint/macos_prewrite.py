@@ -220,10 +220,20 @@ def write_event(path, event):
 
 
 def under_prefix(path, prefixes):
-    text = os.path.abspath(path)
+    """Compara prefijos con el separador del sistema. Un corte solo por '/'
+    deja USB y carpetas de salida sin canal en Windows, y el simulador no
+    deniega ni cifra."""
+    def normalized(value):
+        text = os.path.normcase(os.path.abspath(value))
+        if os.altsep:
+            text = text.replace(os.altsep, os.sep)
+        trimmed = text.rstrip(os.sep)
+        return trimmed or text
+
+    text = normalized(path)
     for prefix in prefixes:
-        root = os.path.abspath(prefix)
-        if text == root or text.startswith(root.rstrip("/") + "/"):
+        root = normalized(prefix)
+        if text == root or text.startswith(root + os.sep):
             return True
     return False
 

@@ -96,6 +96,13 @@ class DecisionTests(unittest.TestCase):
         self.assertIn("B89_CRED_GITHUB_TOKEN", found)
         self.assertEqual(hook.classify_bytes(b"lista de compras"), [])
 
+    def test_under_prefix_matches_the_os_separator(self):
+        root = os.path.join("tmp", "Volumes", "USB")
+        child = os.path.join(root, "copia.txt")
+        sibling = os.path.join("tmp", "Volumes", "USB-other", "copia.txt")
+        self.assertTrue(hook.under_prefix(child, [root]))
+        self.assertFalse(hook.under_prefix(sibling, [root]))
+
     def test_probe_cannot_deny_without_endpoint_security(self):
         probe = hook.probe_endpoint_security()
         self.assertFalse(probe["hook_can_deny"])
