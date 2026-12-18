@@ -120,8 +120,11 @@ or content.**
 | `file_protection` | 101126, failed 101127 | File encrypted on egress / left unencrypted |
 | `protection_unavailable` | 101128 | Encryption enabled but not working |
 | `egress_unreadable` | 101129 | Password-protected or RAR/7z file left |
+| `channel_control` (`detected`) | 101131 | Linux pre-write hook saw a classified copy (audit) |
+| `channel_control` (`blocked`) | 101132 | Linux pre-write hook denied the open |
+| `channel_control` (`allowed_by_exception`) | 101133 | A time-bound exception allowed the copy |
 
-Rule IDs 101110-101139 are reserved for RabbitDLP.
+Rule IDs 101110-101139 are reserved for RabbitDLP. 101130 is reserved for the text-v1 fingerprint event. Encrypted copies still use `file_protection` (101126).
 
 ### Trust boundaries and security properties
 

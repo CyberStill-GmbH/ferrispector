@@ -126,6 +126,9 @@ install_release_files() {
   install -m 0644 "$SCRIPT_DIR/THIRD-PARTY-NOTICES.txt" "$DEST/THIRD-PARTY-NOTICES.txt"
   install -m 0644 "$SCRIPT_DIR/manifest.json" "$DEST/manifest.json"
   install -m 0755 "$SCRIPT_DIR/ferrispector.py" "$DEST/ferrispector.py"
+  if [ "$OS" = linux ] && [ -f "$SCRIPT_DIR/linux_prewrite.py" ]; then
+    install -m 0755 "$SCRIPT_DIR/linux_prewrite.py" "$DEST/linux_prewrite.py"
+  fi
   install -m 0644 "$SCRIPT_DIR/update-unix-endpoint.py" "$DEST/update-unix-endpoint.py"
   if [ -f "$SCRIPT_DIR/diagnose-unix-endpoint.py" ]; then
     install -m 0755 "$SCRIPT_DIR/diagnose-unix-endpoint.py" "$DEST/diagnose-unix-endpoint.py"
