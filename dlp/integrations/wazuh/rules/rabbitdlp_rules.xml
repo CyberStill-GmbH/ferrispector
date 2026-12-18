@@ -206,4 +206,55 @@
     </mitre>
     <group>b89_dlp,b89_endpoint,b89_dlp_protection,</group>
   </rule>
+  <!--
+    Rutas no gestionadas (101156-101159). Adaptadores ICAP y milter de Postfix para equipos
+    sin agente. Nunca rutas, URL, remitentes ni contenido. 101156/101158: detectado en audit.
+    101157/101159: bloqueado. No implica un despliegue de Squid ni de Postfix.
+  -->
+  <rule id="101156" level="5">
+    <decoded_as>json</decoded_as>
+    <field name="integration">^b89_ferrispector$</field>
+    <field name="event_type">^unmanaged_path$</field>
+    <field name="channel">^icap$</field>
+    <field name="disposition">^detected$</field>
+    <description>B89 DLP: el adaptador ICAP detectó una carga sensible en $(endpoint) (regla $(yara_rule_id)).</description>
+    <options>no_full_log</options>
+    <group>b89_dlp,b89_endpoint,</group>
+  </rule>
+  <rule id="101157" level="8">
+    <decoded_as>json</decoded_as>
+    <field name="integration">^b89_ferrispector$</field>
+    <field name="event_type">^unmanaged_path$</field>
+    <field name="channel">^icap$</field>
+    <field name="disposition">^blocked$</field>
+    <description>B89 DLP: el adaptador ICAP bloqueó una carga sensible en $(endpoint) (regla $(yara_rule_id)).</description>
+    <options>no_full_log</options>
+    <mitre>
+      <id>T1567</id>
+    </mitre>
+    <group>b89_dlp,b89_endpoint,</group>
+  </rule>
+  <rule id="101158" level="5">
+    <decoded_as>json</decoded_as>
+    <field name="integration">^b89_ferrispector$</field>
+    <field name="event_type">^unmanaged_path$</field>
+    <field name="channel">^postfix_milter$</field>
+    <field name="disposition">^detected$</field>
+    <description>B89 DLP: el milter de correo detectó un mensaje sensible en $(endpoint) (regla $(yara_rule_id)).</description>
+    <options>no_full_log</options>
+    <group>b89_dlp,b89_endpoint,</group>
+  </rule>
+  <rule id="101159" level="8">
+    <decoded_as>json</decoded_as>
+    <field name="integration">^b89_ferrispector$</field>
+    <field name="event_type">^unmanaged_path$</field>
+    <field name="channel">^postfix_milter$</field>
+    <field name="disposition">^blocked$</field>
+    <description>B89 DLP: el milter de correo rechazó un mensaje sensible en $(endpoint) (regla $(yara_rule_id)).</description>
+    <options>no_full_log</options>
+    <mitre>
+      <id>T1048</id>
+    </mitre>
+    <group>b89_dlp,b89_endpoint,</group>
+  </rule>
 </group>
