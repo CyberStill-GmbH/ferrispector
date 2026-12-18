@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-Records for RabbitDLP. Number 0010 is reserved for work in another change and is not listed until that file exists.
+Records for RabbitDLP.
 
 | Number | Title | Status |
 |---|---|---|
@@ -13,6 +13,7 @@ Records for RabbitDLP. Number 0010 is reserved for work in another change and is
 | 0007 | [Wazuh as event transport and SIEM, with a reserved rule range](0007-wazuh-event-transport.md) | Accepted |
 | 0008 | [Prevention strategy: Purview Endpoint DLP where licensed, native pre-write hooks otherwise](0008-prevention-strategy.md) | Accepted |
 | 0009 | [Validator rules require the Ferrispector engine](0009-validator-rules-require-ferrispector-engine.md) | Accepted |
+| 0010 | [text-v1 fingerprint in rabbitdlp-protect](0010-text-v1-fingerprint.md) | Accepted |
 | 0011 | [Unified Rust agent embedding the engine](0011-unified-rust-agent.md) | Proposed |
 | 0012 | [Managed exceptions: admin-only, time-bound, signed, and verifiable offline](0012-managed-exceptions.md) | Proposed |
 | 0013 | [Linux pre-write control with fanotify permission events and USBGuard](0013-linux-fanotify-and-usbguard.md) | Proposed |
