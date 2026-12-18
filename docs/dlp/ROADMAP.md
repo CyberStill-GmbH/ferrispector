@@ -99,8 +99,9 @@ below in the order listed.
   `enabled` to true. The agents do not call it yet.
 - Partial-document similarity (`shingle-v1`) compares edited copies behind a feature flag
   ([ADR 0018](adr/0018-shingle-similarity.md)). It is not `text-v1`. The agents do not call it yet.
-- OCR stays off by default. No engine is wired: an enabled request returns `ocr_unavailable`
-  ([ADR 0019](adr/0019-ocr-optional.md)). Scans are still not read.
+- OCR stays off by default. When enabled, a local Tesseract binary extracts text and
+  Ferrispector scans it ([ADR 0029](adr/0029-ocr-tesseract.md)). A missing binary still
+  returns `ocr_unavailable`. The agents do not call the command.
 
 **Exit criteria**: corpus grows to cover each new detector; promotion gate shows no
 regressions; Privacy signs off thresholds for personal-data detectors.
@@ -155,4 +156,5 @@ Decisions are Architecture Decision Records. The index, including status, is
 | [0015](adr/0015-line-endings.md) | `dlp/**` is LF; `.ps1` and `.iss` are CRLF. |
 | [0017](adr/0017-exact-data-match.md) | Salted `edm-v1` hashes. Off until the catalog enables them. Agents unwired. |
 | [0018](adr/0018-shingle-similarity.md) | `shingle-v1` similarity behind a feature flag. Not `text-v1`. |
-| [0019](adr/0019-ocr-optional.md) | OCR flag defaults off. No engine is wired. |
+| [0019](adr/0019-ocr-optional.md) | OCR flag defaults off. Superseded on the engine by 0029. |
+| [0029](adr/0029-ocr-tesseract.md) | Optional OCR shells out to local Tesseract, then scans with `yr`. |

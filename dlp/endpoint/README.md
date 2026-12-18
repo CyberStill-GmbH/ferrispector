@@ -22,7 +22,7 @@ Status and limits: [docs/dlp/STATUS.md](../../docs/dlp/STATUS.md). Architecture:
 | `rabbitdlp_installers.py`, `rabbitdlp-setup.iss`, `installers/` | Graphical installers (`.exe`, `.pkg`, `.run`) |
 | `policy/` | Starter YARA policy and fingerprint catalog ([policy/README.md](policy/README.md)) |
 | `document_fingerprint/` | Text fingerprint of PDF/DOCX, not yet wired into the agent |
-| `exact_data_match/`, `shingle/`, `ocr/` | Salted identifier match, shingle comparison, and the OCR refusal. Not wired into the agent |
+| `exact_data_match/`, `shingle/`, `ocr/` | Salted identifier match, shingle comparison, and optional OCR. Not wired into the agent |
 
 User-facing strings in the agents and installers are in Spanish, the language of the current
 deployment.
