@@ -46,7 +46,7 @@ flowchart LR
     A --> Q
     A --> L
   end
-  WA[Wazuh agent] -->|JSON log| WM[Wazuh manager<br/>rules 101110-101129]
+  WA[Wazuh agent] -->|JSON log| WM[Wazuh manager<br/>rules 101110-101129, 101135-101139]
   L --> WA
   WM --> IX[(Wazuh indexer)] --> SOC[B89 ingestion + SOC queue]
   A <-->|HTTPS: enroll, policy, ack, heartbeat, update| API[B89 control plane API]
@@ -120,8 +120,13 @@ or content.**
 | `file_protection` | 101126, failed 101127 | File encrypted on egress / left unencrypted |
 | `protection_unavailable` | 101128 | Encryption enabled but not working |
 | `egress_unreadable` | 101129 | Password-protected or RAR/7z file left |
+| `windows_prewrite` (`detected`) | 101135 | Windows USB/egress channel saw a classified copy in audit, or could not deny |
+| `windows_prewrite` (`blocked`) | 101136 | Simulated or loaded minifilter denied the write |
+| `windows_prewrite` (`allowed_by_exception`) | 101137 | A current exception allowed the copy |
+| `windows_prewrite` (`encrypted`) | 101138 | Fallback encrypt-on-egress after a write the hook could not deny |
+| `windows_prewrite_unavailable` | 101139 | Minifilter cannot load (attestation signing missing) |
 
-Rule IDs 101110-101139 are reserved for RabbitDLP.
+Rule IDs 101110-101139 are reserved for RabbitDLP. Ids 101130-101134 stay unused on this branch.
 
 ### Trust boundaries and security properties
 

@@ -156,3 +156,4 @@ Decisions are Architecture Decision Records. The index, including status, is
 | [0017](adr/0017-exact-data-match.md) | Salted `edm-v1` hashes. Off until the catalog enables them. Agents unwired. |
 | [0018](adr/0018-shingle-similarity.md) | `shingle-v1` similarity behind a feature flag. Not `text-v1`. |
 | [0019](adr/0019-ocr-optional.md) | OCR flag defaults off. No engine is wired. |
+| [0021](adr/0021-windows-minifilter-prewrite.md) | Proposed: Windows minifilter deny-before-write, attestation signing gap, encrypt-on-egress fallback. |
