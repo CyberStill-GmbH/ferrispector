@@ -18,3 +18,7 @@
 {"integration":"b89_ferrispector","event_type":"file_protection","endpoint":"PC-FIN-01","protect_status":"failed","protect_channel":"removable","action_code":"OUTPUT_WRITE_FAILED","yara_rule_id":"B89_CRED_GITHUB_TOKEN","matched_rule_ids":"B89_CRED_GITHUB_TOKEN","file_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","protected_sha256":"","file_extension":".xlsx","file_size_bytes":120}
 {"integration":"b89_ferrispector","event_type":"protection_unavailable","endpoint":"PC-FIN-01","error_code":"PROTECT_TOOL_MISSING"}
 {"integration":"b89_ferrispector","event_type":"egress_unreadable","endpoint":"PC-FIN-01","protect_channel":"removable","action_code":"DOCUMENT_ENCRYPTED","file_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","file_extension":".zip","file_size_bytes":120}
+{"integration":"b89_ferrispector","event_type":"key_recovery","recovery_status":"opened","custodians":2,"generation":1,"file_sha256":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}
+{"integration":"b89_ferrispector","event_type":"key_recovery","recovery_status":"denied","custodians":1,"reason":"DUAL_CONTROL_REQUIRED"}
+{"integration":"b89_ferrispector","event_type":"key_rotation","rotation_status":"overlap","generation":2,"recipient_count":2}
+{"integration":"b89_ferrispector","event_type":"key_rotation","rotation_status":"completed","generation":2,"recipient_count":1}
