@@ -1,4 +1,4 @@
-# 0029. Optional OCR uses a local Tesseract binary
+# 0046. Optional OCR uses a local Tesseract binary
 
 ## Status
 

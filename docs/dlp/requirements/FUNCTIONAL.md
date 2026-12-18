@@ -4,7 +4,7 @@ Scope: RabbitDLP product `1.3.0` on the Ferrispector engine `1.24.0-b89.1`, as i
 
 Identifiers are `FR-<area>-<nnn>`: `DET` detection, `POL` policy, `CHN` channels, `ENC` encryption, `EVT` telemetry, `FLT` fleet operations, `PKG` packaging, `INT` integrations. Priority is MoSCoW. Status is `Implemented` (behavior and a check in this repo), `Partial` (code exists, the check covers only part of the statement, or the proof stops short of a real host or tenant), or `Planned` (not in the tree). Verification lists repo-relative tests or scripts, the literal `field test`, or `-` when nothing in this repo checks it yet.
 
-`FR-DET-010` is the validator-backed rules in [ADR 0009](../adr/0009-validator-rules-require-ferrispector-engine.md). `FR-DET-011` is the text-v1 command in [ADR 0010](../adr/0010-text-v1-fingerprint.md). `FR-DET-018`, `FR-DET-019`, and `FR-DET-020` are the matcher, the shingle comparison, and optional OCR in [ADR 0017](../adr/0017-exact-data-match.md), [ADR 0018](../adr/0018-shingle-similarity.md), and [ADR 0029](../adr/0029-ocr-tesseract.md).
+`FR-DET-010` is the validator-backed rules in [ADR 0009](../adr/0009-validator-rules-require-ferrispector-engine.md). `FR-DET-011` is the text-v1 command in [ADR 0010](../adr/0010-text-v1-fingerprint.md). `FR-DET-018`, `FR-DET-019`, and `FR-DET-020` are the matcher, the shingle comparison, and optional OCR in [ADR 0017](../adr/0017-exact-data-match.md), [ADR 0018](../adr/0018-shingle-similarity.md), and [ADR 0046](../adr/0046-ocr-tesseract.md).
 
 ## FR-DET detection
 

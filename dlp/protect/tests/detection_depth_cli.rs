@@ -1,4 +1,4 @@
-//! Los comandos de ADR 0017-0019 y 0029 no imprimen identificadores, texto ni rutas.
+//! Los comandos de ADR 0017-0019 y 0046 no imprimen identificadores, texto ni rutas.
 
 use std::{fs, process::Command};
 

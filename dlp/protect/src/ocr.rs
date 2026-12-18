@@ -1,7 +1,7 @@
 //! OCR opcional con un binario local de Tesseract. Apagado salvo `--enable`.
 //!
 //! Si el motor no está, se rechaza con `ocr_unavailable` y no se finge un
-//! escaneo. El texto reconocido se pasa a `yr` y no sale en el JSON. Ver ADR 0029.
+//! escaneo. El texto reconocido se pasa a `yr` y no sale en el JSON. Ver ADR 0046.
 
 use std::{
     env, fs,

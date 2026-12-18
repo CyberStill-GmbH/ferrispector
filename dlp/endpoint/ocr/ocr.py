@@ -1,7 +1,7 @@
 """Optional OCR with a local Tesseract binary. Off unless the caller enables it.
 
 When Tesseract is missing the result is ocr_unavailable. Recognized text is
-scanned with yr and is not returned. See docs/dlp/adr/0029-ocr-tesseract.md.
+scanned with yr and is not returned. See docs/dlp/adr/0046-ocr-tesseract.md.
 """
 
 from __future__ import annotations

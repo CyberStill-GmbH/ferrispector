@@ -28,7 +28,7 @@ Corpus cases `ocr-flag-off` and `ocr-engine-unwired` in `dlp/tests/dlp-corpus/de
 ## Consequences
 
 - Turning the flag on does not start OCR. The refusal is the behavior until an engine is added and tested.
-- A later change that links an engine has to replace `ocr_unavailable` with a tested extraction path, keep the flag off by default, and keep recognized text out of events. [ADR 0029](0029-ocr-tesseract.md) is that change: a missing local Tesseract binary still returns `ocr_unavailable`.
+- A later change that links an engine has to replace `ocr_unavailable` with a tested extraction path, keep the flag off by default, and keep recognized text out of events. [ADR 0046](0046-ocr-tesseract.md) is that change: a missing local Tesseract binary still returns `ocr_unavailable`.
 
 ## Alternatives considered
 
