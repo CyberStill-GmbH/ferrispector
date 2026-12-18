@@ -29,7 +29,7 @@ An enterprise endpoint DLP is usually judged on six capabilities. RabbitDLP toda
 
 | Capability | Status | Notes |
 |---|---|---|
-| Content classification | **Partial** | YARA-X rules (6 credential detectors on by default, 8 opt-in), exact SHA-256 fingerprints. Salted EDM, shingle similarity, and an OCR refusal exist as commands. The agents do not call them. No OCR engine is wired. |
+| Content classification | **Partial** | YARA-X rules (6 credential detectors on by default, 8 opt-in), exact SHA-256 fingerprints. Salted EDM, shingle similarity, and optional OCR exist as commands. The agents do not call them. OCR uses a local Tesseract binary when one is installed. |
 | Channel coverage | **Partial** | USB and sync folders only; see the channel matrix. |
 | Prevention mode | **Post-write** | The file is encrypted seconds after it is written to the destination. A commercial agent with a file-system filter driver denies the write instead. |
 | Central policy | **Done (control plane in b89-secops)** | Revisioned policy with compare-and-swap, acknowledgement per endpoint, per-group policy (migration ready, UI uncommitted). |
@@ -51,7 +51,7 @@ An enterprise endpoint DLP is usually judged on six capabilities. RabbitDLP toda
 | WhatsApp / Telegram desktop apps | No | **No** (AppLocker/WDAC suggested, not shipped) | - | - |
 | SMB network share | No | **No** | - | - |
 | Password-protected ZIP/Office/PDF, RAR, 7z to an egress point | Only that it left | No | 101129 | CI |
-| Scanned PDF or image | No | **No** (no OCR) | - | - |
+| Scanned PDF or image | Command only | **No** | - | OCR command, agents unwired |
 | Clipboard, printing, Bluetooth, screen capture | No | **No** | - | - |
 
 ## What is proven, and how
@@ -77,8 +77,8 @@ An enterprise endpoint DLP is usually judged on six capabilities. RabbitDLP toda
 4. **No managed temporary exception** (admin-granted, time-bound, per device/document/channel).
 5. **Detection depth:** document fingerprinting of converted documents (PDF to DOCX) exists as
    a tested library but is not wired into the agent or console. Salted EDM and shingle
-   comparison are tested commands and are not wired into the agent. OCR is off, and no engine
-   is wired, so a scan is still unread.
+   comparison are tested commands and are not wired into the agent. OCR is off by default.
+   The command can read a scan when Tesseract is installed; the agents still do not call it.
 6. **Supply chain:** installers and scripts are unsigned (Authenticode, Apple Developer ID,
    notarization). Packages pinned the upstream YARA-X binary instead of an engine built and
    attested from this repository; this branch adds that path, but no release has been cut yet.

@@ -21,6 +21,7 @@ Records for RabbitDLP.
 | 0015 | [Line endings: dlp stored as LF, PowerShell and Inno Setup as CRLF](0015-line-endings.md) | Accepted |
 | 0017 | [Exact data match with salted identifier hashes](0017-exact-data-match.md) | Accepted |
 | 0018 | [Partial-document similarity by word shingles](0018-shingle-similarity.md) | Accepted |
-| 0019 | [Optional OCR stays off, and no engine is wired](0019-ocr-optional.md) | Accepted |
+| 0019 | [Optional OCR stays off, and no engine is wired](0019-ocr-optional.md) | Superseded |
+| 0046 | [Optional OCR uses a local Tesseract binary](0046-ocr-tesseract.md) | Accepted |
 
 Style is MADR: status, date, context, decision, consequences, alternatives. Status is one of Proposed, Accepted, Superseded, Deprecated.
