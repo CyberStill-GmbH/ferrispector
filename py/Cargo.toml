@@ -3,7 +3,9 @@ name = "yara-x-py"
 description = """
 Python bindings for YARA-X library.
 """
-version.workspace = true
+# maturin turns this into the wheel version, and the workspace's 1.24.0-b89.1 is not PEP 440.
+# Keep in step with [workspace.package] version.
+version = "1.24.0+b89.1"
 edition.workspace = true
 license.workspace = true
 homepage.workspace = true
