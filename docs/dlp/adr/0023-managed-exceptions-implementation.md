@@ -33,7 +33,7 @@ The PowerShell and Python agents, the package builders, and the control-plane co
 
 ## Consequences
 
-A laptop that cannot reach the API still honors a cached grant until `not_after`, and stops at expiry with no round trip. Offline expiry is only as honest as the endpoint clock, as ADR 0012 already records. A local administrator who replaces the agent can ignore the object; the signature stops a modified grant from being accepted by an intact verifier. The exception signing key is a second custody problem next to the age identity. Until the agents or the phase-2 hooks load this module, a shipped package still enforces with no exception path. `docs/dlp/adr/README.md` is owned by other open pull requests and is not updated here, so the documentation index test will fail until that index lists this file.
+A laptop that cannot reach the API still honors a cached grant until `not_after`, and stops at expiry with no round trip. Offline expiry is only as honest as the endpoint clock, as ADR 0012 already records. A local administrator who replaces the agent can ignore the object; the signature stops a modified grant from being accepted by an intact verifier. The exception signing key is a second custody problem next to the age identity. Until the agents or the phase-2 hooks load this module, a shipped package still enforces with no exception path. The architecture index lists this record.
 
 ## Alternatives considered
 
