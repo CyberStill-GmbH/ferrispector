@@ -6,8 +6,11 @@
 //! también se recupera con la herramienta estándar `age` aunque este programa no esté disponible.
 //!
 //! La salida es una línea JSON con códigos y hashes; nunca rutas, nombres ni contenido.
+//!
+//! `fingerprint` calcula la huella text-v1 de un PDF o DOCX. El agente todavía no la pide.
 
 mod extract;
+mod fingerprint;
 mod protect;
 
 use std::{env, ffi::OsString, path::PathBuf, process::ExitCode};
@@ -23,7 +26,8 @@ rabbitdlp-protect keygen --out CLAVE_PRIVADA
 rabbitdlp-protect check --recipient age1...
 rabbitdlp-protect protect --recipient age1... --expect-sha256 HASH [--wipe] --in ARCHIVO
 rabbitdlp-protect open --identity CLAVE_PRIVADA --in ARCHIVO.rabbit --out DESTINO
-rabbitdlp-protect extract-text --in ARCHIVO --out TEXTO";
+rabbitdlp-protect extract-text --in ARCHIVO --out TEXTO
+rabbitdlp-protect fingerprint --in ARCHIVO";
 
 #[derive(Default)]
 struct Args {
@@ -43,7 +47,9 @@ fn parse(mut raw: impl Iterator<Item = OsString>) -> Result<Args, Failure> {
             continue;
         }
         let value = raw.next().ok_or(Failure("USAGE"))?;
-        let text = |value: OsString| value.into_string().map_err(|_| Failure("USAGE"));
+        let text = |value: OsString| {
+            value.into_string().map_err(|_| Failure("USAGE"))
+        };
         match flag.to_str() {
             Some("--in") => args.input = Some(value.into()),
             Some("--out") => args.output = Some(value.into()),
@@ -80,7 +86,9 @@ fn run() -> Result<Value, Failure> {
                 &need(args.expected)?,
                 args.wipe,
             )?;
-            Ok(json!({ "status": "encrypted", "code": done.code, "protected_sha256": done.sha256 }))
+            Ok(
+                json!({ "status": "encrypted", "code": done.code, "protected_sha256": done.sha256 }),
+            )
         }
         Some("open") => {
             protect::open(
@@ -91,8 +99,27 @@ fn run() -> Result<Value, Failure> {
             Ok(json!({ "status": "opened" }))
         }
         Some("extract-text") => {
-            let done = extract::extract(&need(args.input)?, &need(args.output)?)?;
-            Ok(json!({ "status": "extracted", "truncated": done.truncated, "opaque": done.opaque }))
+            let done =
+                extract::extract(&need(args.input)?, &need(args.output)?)?;
+            Ok(
+                json!({ "status": "extracted", "truncated": done.truncated, "opaque": done.opaque }),
+            )
+        }
+        Some("fingerprint") => {
+            // Solo --in. Una bandera de otro subcomando no puede cambiar la huella en silencio.
+            if args.wipe
+                || args.output.is_some()
+                || args.identity.is_some()
+                || args.recipient.is_some()
+                || args.expected.is_some()
+            {
+                return Err(Failure("USAGE"));
+            }
+            let fingerprint =
+                fingerprint::content_fingerprint(&need(args.input)?)?;
+            Ok(
+                json!({ "status": "fingerprinted", "fingerprint": fingerprint }),
+            )
         }
         _ => Err(Failure("USAGE")),
     }
