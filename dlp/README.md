@@ -9,7 +9,7 @@ deploying.
 
 | Directory | Contents |
 |---|---|
-| [`endpoint/`](endpoint/README.md) | Windows (PowerShell) and macOS/Linux (Python) agents, installers, package builders, starter policy |
+| [`endpoint/`](endpoint/README.md) | Windows (PowerShell) and macOS/Linux (Python) agents, installers, package builders, starter policy, SMB user-session helper |
 | [`protect/`](protect/) | `rabbitdlp-protect`, the Rust helper that extracts text from Office/PDF/ZIP and encrypts files with age |
 | [`tests/`](tests/) | Unit tests, detection corpus and promotion gate, Wazuh fixtures, end-to-end encryption tests |
 | [`integrations/wazuh/`](integrations/wazuh/README.md) | Wazuh rules 101110-101129 and agent groups |

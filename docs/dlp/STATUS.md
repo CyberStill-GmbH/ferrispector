@@ -49,7 +49,7 @@ An enterprise endpoint DLP is usually judged on six capabilities. RabbitDLP toda
 | Outlook attachment on the endpoint (real time) | No | **No** | - | - |
 | Browser upload (WhatsApp Web, Telegram Web, Drive, Dropbox, WeTransfer, Mega) | No | Site block through browser policies (Edge, Chrome, Brave, Firefox) | None | Temporary registry branch in CI; never applied to a fleet |
 | WhatsApp / Telegram desktop apps | No | **No** (AppLocker/WDAC suggested, not shipped) | - | - |
-| SMB network share | No | **No** | - | - |
+| SMB network share | Yes, user-session helper | Yes in `block`: destination holds no bytes | 101144-101147 | Simulated mapped destination in unit tests |
 | Password-protected ZIP/Office/PDF, RAR, 7z to an egress point | Only that it left | No | 101129 | CI |
 | Scanned PDF or image | No | **No** (no OCR) | - | - |
 | Clipboard, printing, Bluetooth, screen capture | No | **No** | - | - |
