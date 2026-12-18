@@ -5,6 +5,13 @@ YARA-X. This page describes the system as it exists today and the target archite
 enterprise-grade release. Status per capability is in [STATUS.md](STATUS.md); the delivery plan
 is in [ROADMAP.md](ROADMAP.md).
 
+Diagrams are in [architecture/C4.md](architecture/C4.md). Requirements are in
+[requirements/FUNCTIONAL.md](requirements/FUNCTIONAL.md) and
+[requirements/NON-FUNCTIONAL.md](requirements/NON-FUNCTIONAL.md). Decisions are in
+[adr/README.md](adr/README.md). The threat model is in
+[security/THREAT-MODEL.md](security/THREAT-MODEL.md). The documentation index is
+[README.md](README.md).
+
 ## Repositories and ownership
 
 | Part | Lives in | Notes |

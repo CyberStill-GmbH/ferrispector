@@ -101,6 +101,12 @@ An enterprise endpoint DLP is usually judged on six capabilities. RabbitDLP toda
 ## Where to go next
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): how the pieces fit, current and target.
+- [architecture/C4.md](architecture/C4.md): C4 context, containers, components, deployment.
+- [requirements/FUNCTIONAL.md](requirements/FUNCTIONAL.md) and
+  [requirements/NON-FUNCTIONAL.md](requirements/NON-FUNCTIONAL.md): requirement ids and what proves each one.
+- [security/THREAT-MODEL.md](security/THREAT-MODEL.md): STRIDE model and residual risk.
+- [adr/README.md](adr/README.md): architecture decisions.
 - [ROADMAP.md](ROADMAP.md): the phased plan to an enterprise-grade product with exit criteria.
 - [RELEASING.md](RELEASING.md): how packages are built and published on GitHub Releases.
 - [MIGRATION.md](MIGRATION.md): what moved from `b89-secops` and the cut-over steps.
+- [README.md](README.md): documentation index.

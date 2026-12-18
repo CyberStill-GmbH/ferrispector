@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'dlp/**'
+      - 'docs/dlp/**'
+      - 'README.md'
       - 'lib/src/modules/dlp.rs'
       - 'cli/src/commands/archive.rs'
       - 'cli/src/commands/scan.rs'
@@ -13,6 +15,8 @@ on:
     branches: [main, 'b89/**', 'rabbitdlp/**']
     paths:
       - 'dlp/**'
+      - 'docs/dlp/**'
+      - 'README.md'
       - 'lib/src/modules/dlp.rs'
       - 'cli/src/commands/archive.rs'
       - 'cli/src/commands/scan.rs'

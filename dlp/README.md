@@ -18,8 +18,13 @@ deploying.
 
 Documentation:
 
+- [Documentation index](../docs/dlp/README.md) - what each document is for
 - [STATUS.md](../docs/dlp/STATUS.md) - what works, what is proven, what is missing
 - [ARCHITECTURE.md](../docs/dlp/ARCHITECTURE.md) - components, contracts, event schema, target design
+- [C4 model](../docs/dlp/architecture/C4.md) - context, containers, components, deployment
+- [Functional requirements](../docs/dlp/requirements/FUNCTIONAL.md) and [non-functional requirements](../docs/dlp/requirements/NON-FUNCTIONAL.md)
+- [Threat model](../docs/dlp/security/THREAT-MODEL.md) - STRIDE, trust boundaries, residual risk
+- [ADRs](../docs/dlp/adr/README.md) - architecture decisions
 - [ROADMAP.md](../docs/dlp/ROADMAP.md) - phased plan to an enterprise product
 - [RELEASING.md](../docs/dlp/RELEASING.md) - versions, GitHub Releases, verification, signing
 - [MIGRATION.md](../docs/dlp/MIGRATION.md) - what moved from b89-secops and the cut-over

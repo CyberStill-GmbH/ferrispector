@@ -131,9 +131,21 @@ signed releases and a closed pen-test report.
 
 ## Decision log
 
-| Decision | Choice | Reason |
-|---|---|---|
-| Engine | Keep the YARA-X fork, track upstream releases | Proven engine; DLP validators and archive scanning live in one place |
-| Product split | Endpoint code here, platform code in `b89-secops` | Endpoint releases have their own cadence and supply-chain needs |
-| Prevention approach | Purview where licensed, native hooks otherwise; encrypt-on-egress as fallback | Pre-write hooks are the only way to stop data before the destination holds it |
-| Credentials scenario | Recommend a vault (KeePassXC, Vaultwarden, OpenBao) in parallel | Cheaper and stronger than watching a plaintext file |
+Decisions are Architecture Decision Records. The index, including status, is
+[adr/README.md](adr/README.md).
+
+| ADR | Summary |
+|---|---|
+| [0001](adr/0001-fork-yara-x-engine.md) | Keep the YARA-X fork and track upstream releases. |
+| [0002](adr/0002-split-endpoint-and-control-plane.md) | Endpoint code here, control plane in `b89-secops`, versioned contracts. |
+| [0003](adr/0003-post-write-encrypt-on-egress.md) | Age encryption after the write, until a pre-write hook exists. |
+| [0004](adr/0004-privacy-preserving-telemetry.md) | No paths or content in events; personal-data rules off by default. |
+| [0005](adr/0005-pinned-engines-and-fork-releases.md) | Contract pins YARA-X CLI 1.24.0 and Ferrispector CLI 1.24.0-b89.1; releases build the fork. |
+| [0006](adr/0006-supply-chain-releases.md) | SHA256SUMS, CycloneDX SBOM, provenance attestation, SHA-pinned actions; signing hook, signing pending. |
+| [0007](adr/0007-wazuh-event-transport.md) | Wazuh ships events; rule ids 101110-101139 are reserved. |
+| [0008](adr/0008-prevention-strategy.md) | Purview where licensed, native hooks otherwise, encrypt-on-egress as fallback. |
+| [0011](adr/0011-unified-rust-agent.md) | Proposed: one Rust agent embedding the engine. |
+| [0012](adr/0012-managed-exceptions.md) | Proposed: admin-only, time-bound, signed, offline-verifiable exceptions. |
+| [0013](adr/0013-linux-fanotify-and-usbguard.md) | Proposed: what fanotify can and cannot deny before a write. |
+| [0014](adr/0014-windows-private-acls.md) | Fresh DACL by SID via `SetAccessControl`. |
+| [0015](adr/0015-line-endings.md) | `dlp/**` is LF; `.ps1` and `.iss` are CRLF. |
