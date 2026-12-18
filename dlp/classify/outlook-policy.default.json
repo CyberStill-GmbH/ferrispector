@@ -1,0 +1,5 @@
+{
+  "schema": "b89.rabbitdlp.outlook-policy/1",
+  "mode": "audit",
+  "exceptions": []
+}

@@ -46,13 +46,15 @@ flowchart LR
     A --> Q
     A --> L
   end
-  WA[Wazuh agent] -->|JSON log| WM[Wazuh manager<br/>rules 101110-101129]
+  WA[Wazuh agent] -->|JSON log| WM[Wazuh manager<br/>rules 101110-101134]
   L --> WA
   WM --> IX[(Wazuh indexer)] --> SOC[B89 ingestion + SOC queue]
   A <-->|HTTPS: enroll, policy, ack, heartbeat, update| API[B89 control plane API]
   API --- DB[(PostgreSQL)]
   CON[Console: DLP de endpoints] --> API
   EXO[Exchange Online transport rules] -->|report mail| MBX[SOC mailbox]
+  OAI[Outlook add-in OnMessageSend] -->|classify| CLSAPI[Classification API]
+  CLSAPI --> E
   BR[Browser site-block policies] -.-> Endpoint
 ```
 
@@ -120,8 +122,12 @@ or content.**
 | `file_protection` | 101126, failed 101127 | File encrypted on egress / left unencrypted |
 | `protection_unavailable` | 101128 | Encryption enabled but not working |
 | `egress_unreadable` | 101129 | Password-protected or RAR/7z file left |
+| `channel_decision` (`outcome=detected`) | 101131 | Outlook OnMessageSend match in audit; the send was allowed |
+| `channel_decision` (`outcome=blocked`) | 101132 | Outlook OnMessageSend match in block; the destination did not receive the body |
+| `channel_decision` (`outcome=allowed_by_exception`) | 101133 | A time-bound content hash exception allowed the send |
+| `channel_decision` (`outcome=encrypted`) | 101134 | Channel outcome encrypted (schema; mail send does not encrypt) |
 
-Rule IDs 101110-101139 are reserved for RabbitDLP.
+Rule IDs 101110-101139 are reserved for RabbitDLP. 101130 is unused on this branch.
 
 ### Trust boundaries and security properties
 
@@ -141,8 +147,8 @@ Rule IDs 101110-101139 are reserved for RabbitDLP.
 - Enforcement is **after write**: the destination briefly holds plaintext.
 - The agent runs in the system context and cannot see per-user network drives.
 - Scripts (PowerShell, Python) are not tamper resistant: a local administrator can stop them.
-- The engine runs as a subprocess per scan; there is no in-process classifier other channels
-  (mail add-in, browser extension) could reuse.
+- The engine runs as a subprocess per scan. Channel hooks that cannot embed `yr` call the
+  classification API in `dlp/classify`, which shells out to the same binary and starter policy.
 
 ## Target architecture
 

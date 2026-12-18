@@ -14,6 +14,8 @@ deploying.
 | [`tests/`](tests/) | Unit tests, detection corpus and promotion gate, Wazuh fixtures, end-to-end encryption tests |
 | [`integrations/wazuh/`](integrations/wazuh/README.md) | Wazuh rules 101110-101129 and agent groups |
 | [`integrations/m365-exchange/`](integrations/m365-exchange/README.md) | Exchange Online transport rules for credentials in mail |
+| [`integrations/outlook-addin/`](integrations/outlook-addin/README.md) | Outlook `OnMessageSend` add-in (audit first, then block or off) |
+| [`classify/`](classify/README.md) | Classification API the Outlook add-in calls (`yr` + starter policy) |
 | [`integrations/windows-egress-channels/`](integrations/windows-egress-channels/README.md) | Browser site-block policies |
 
 Documentation:
@@ -49,6 +51,10 @@ python dlp/tests/dlp-promotion-gate.py --matrix /tmp/corpus/matrix.json
 
 # Encryption helper
 cargo test --locked --manifest-path dlp/protect/Cargo.toml
+
+# Outlook OnMessageSend harness (needs yr from this repository)
+cargo build --locked --release --bin yr
+RABBITDLP_FORK_YR=target/release/yr python3 -m unittest dlp.tests.test_outlook_onmessagesend -v
 ```
 
 Set `B89_SECOPS_ROOT=/path/to/b89-secops` to also check that the control plane's default rule

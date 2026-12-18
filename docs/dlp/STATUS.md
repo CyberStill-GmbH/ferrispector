@@ -16,10 +16,11 @@ DLP agent that:
 - can make removable storage read-only or blocked on Windows;
 - reports everything to Wazuh with redacted events (no paths, no content).
 
-It does **not** yet stop a file *before* it leaves through every channel. In particular it does
-not block an Outlook attachment on the endpoint, browser uploads by content, desktop messaging
-apps, SMB shares, printing or the clipboard. None of the enforcement has been proven on
-physical hardware or in a production Microsoft 365 tenant, and the installers are unsigned.
+It does **not** yet stop a file *before* it leaves through every channel. The Outlook
+`OnMessageSend` add-in can deny a credential send in the harness; that path has not been
+run in a real Microsoft 365 tenant. Browser uploads by content, desktop messaging apps,
+SMB shares, printing and the clipboard are still open. USB and sync-folder enforcement has
+not been proven on physical hardware, and the installers are unsigned.
 
 The rest of this page is the evidence for that verdict.
 
@@ -46,7 +47,7 @@ An enterprise endpoint DLP is usually judged on six capabilities. RabbitDLP toda
 | Cloud sync folder, Windows (OneDrive, Dropbox client) | Yes, if configured as egress root | Yes: encrypts the copy | P1 | CI with a synthetic folder |
 | Cloud sync folder, macOS/Linux | Only watched folders | **No** | Finding | - |
 | Outlook / Exchange Online mail | Yes, Exchange transport rules (credential patterns) | Yes in `Block` mode, server side | Mailbox report, **not** SOC queue | Simulated cmdlets only; never run in a tenant |
-| Outlook attachment on the endpoint (real time) | No | **No** | - | - |
+| Outlook attachment on the endpoint (real time) | Yes, add-in + classification API | Yes in `block` mode on the harness mailbox double | `channel_decision` 101131-101134 | Harness only; never run in a real Outlook tenant |
 | Browser upload (WhatsApp Web, Telegram Web, Drive, Dropbox, WeTransfer, Mega) | No | Site block through browser policies (Edge, Chrome, Brave, Firefox) | None | Temporary registry branch in CI; never applied to a fleet |
 | WhatsApp / Telegram desktop apps | No | **No** (AppLocker/WDAC suggested, not shipped) | - | - |
 | SMB network share | No | **No** | - | - |
@@ -65,14 +66,16 @@ An enterprise endpoint DLP is usually judged on six capabilities. RabbitDLP toda
 | Linux encryption | systemd package in a container, FAT and ext4 loop disks | Desktop automount |
 | Database migration | Temporary PostgreSQL 18 | Production database |
 | Mail rules | Offline test with simulated Exchange cmdlets | A tenant |
+| Outlook OnMessageSend | `dlp/tests/test_outlook_onmessagesend.py` with `yr` and a mailbox double | Outlook on the web, new Outlook, classic Outlook, HTTPS hosting, centralized deployment |
 
 ## Gaps that block a production claim
 
 1. **No pre-write blocking.** Encryption happens after the destination received the plaintext.
    On flash media, old blocks can survive; a cloud client can upload the plaintext version
    before it is replaced.
-2. **Channels without any control:** endpoint mail client, desktop messaging, SMB, clipboard,
-   print, OCR content, macOS egress.
+2. **Channels without a tenant-proven control:** endpoint mail is implemented as an Outlook
+   add-in and a harness, not as a tenant send. Desktop messaging, SMB, clipboard, print, OCR
+   content, and macOS egress remain open.
 3. **Mail alerts bypass the SOC queue** (Exchange sends a report to a mailbox).
 4. **No managed temporary exception** (admin-granted, time-bound, per device/document/channel).
 5. **Detection depth:** document fingerprinting of converted documents (PDF to DOCX) exists as
