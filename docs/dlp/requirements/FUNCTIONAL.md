@@ -45,7 +45,7 @@ The agent polls `GET /api/dlp/agent/policy` (header `X-RabbitDLP-Policy-Revision
 | FR-POL-004 | The agent shall ignore a policy body that fails its local shape checks (revision, version, rule allow-list, fingerprint hex, `usbControl` types) and shall emit `policy_sync_error` instead of applying it. | Must | Partial | `dlp/endpoint/ferrispector.py`, `dlp/endpoint/ferrispector.ps1` | 0 |
 | FR-POL-005 | The console shall switch encrypt-on-egress, including wildcard egress roots, without a reinstall, and a later policy with mode off shall stop encrypting new files. | Must | Implemented | `dlp/tests/test-ferrispector-protection.ps1` | 0 |
 | FR-POL-006 | The control plane shall serve one revision per endpoint from base and group publications, and the console shall edit those groups. The agent contract is the single document in `FR-POL-001`. | Should | Planned | `-` | 4 |
-| FR-POL-007 | Each new prevention control shall have audit, block, and off modes switchable from the console, with a tested rollback per channel. | Must | Planned | `-` | 2 |
+| FR-POL-007 | Each new prevention control shall have audit, block, and off modes switchable from the console, with a tested rollback per channel. | Must | Partial | `dlp/tests/test_outlook_onmessagesend.py`, `dlp/classify/rabbitdlp_classify.py` | 2 |
 
 `FR-POL-006` stays `Planned` here because group publication is not tested in this repository. `b89-secops` has schema and API work; its console for groups was still uncommitted on the 2026-12-17 snapshot described in [MIGRATION.md](../MIGRATION.md).
 
@@ -65,14 +65,14 @@ Encrypt-on-egress is post-write: the destination holds plaintext until the agent
 | FR-CHN-008 | A Windows administrator script shall be able to block a configured set of browser upload sites for Edge, Chrome, Brave, and Firefox, and shall remove only the values it wrote. | Should | Partial | `dlp/integrations/windows-egress-channels/test-browser-egress-block.ps1` | 1 |
 | FR-CHN-009 | Exchange Online transport rules shall be generable in audit mode and in block mode for credential patterns in mail to external recipients, without a Purview license. | Should | Partial | `dlp/integrations/m365-exchange/test-exchange-dlp-rules.ps1` | 1 |
 | FR-CHN-010 | Linux egress folders (not only removable disks) shall be covered by the same protection decision as Windows egress roots. | Should | Planned | `-` | 2 |
-| FR-CHN-011 | The product shall deny an Outlook attachment on the endpoint before the message is sent (`OnMessageSend`), on web, new Outlook, and classic Outlook. | Must | Planned | `-` | 2 |
+| FR-CHN-011 | The product shall deny an Outlook attachment on the endpoint before the message is sent (`OnMessageSend`), on web, new Outlook, and classic Outlook. | Must | Partial | `dlp/tests/test_outlook_onmessagesend.py`, `dlp/integrations/outlook-addin/manifest.xml` | 2 |
 | FR-CHN-012 | A force-installed browser extension shall block file uploads and pastes of classified content via native messaging to the agent. | Should | Planned | `-` | 2 |
 | FR-CHN-013 | Desktop messaging apps shall be constrainable by a shipped WDAC or AppLocker pack. | Should | Planned | `-` | 1 |
 | FR-CHN-014 | SMB shares, clipboard, printing, Bluetooth, and screen capture shall be in scope for a pre-write or channel control, audit first. | Should | Planned | `-` | 2 |
 | FR-CHN-015 | Where Purview Endpoint DLP is licensed, the product shall ingest its alerts and shall map RabbitDLP rules onto Purview sensitive-information types instead of reimplementing those Windows and macOS channels. | Should | Planned | `-` | 2 |
-| FR-CHN-016 | For each phase-2 channel, a synthetic transfer shall be denied and the destination shall hold none of its bytes. | Must | Planned | `-` | 2 |
+| FR-CHN-016 | For each phase-2 channel, a synthetic transfer shall be denied and the destination shall hold none of its bytes. | Must | Partial | `dlp/tests/test_outlook_onmessagesend.py` | 2 |
 
-`FR-CHN-001` is proven with a `subst` drive and an unprivileged agent, not a physical USB device. `FR-CHN-004` runs against a loop-mounted FAT or ext4 image when the test is root on Linux. `FR-CHN-008` and `FR-CHN-009` are offline simulations (temporary registry branch, fake Exchange cmdlets).
+`FR-CHN-001` is proven with a `subst` drive and an unprivileged agent, not a physical USB device. `FR-CHN-004` runs against a loop-mounted FAT or ext4 image when the test is root on Linux. `FR-CHN-008` and `FR-CHN-009` are offline simulations (temporary registry branch, fake Exchange cmdlets). `FR-CHN-011` and `FR-CHN-016` for Outlook run against a mailbox double and the add-in handler; they are not a send from Outlook on the web, new Outlook, or classic Outlook.
 
 ## FR-ENC encryption
 
@@ -90,16 +90,16 @@ The Windows protection test recovers a file with the identity kept outside the a
 
 ## FR-EVT telemetry and events
 
-Events are JSON lines with `integration` = `b89_ferrispector`. Shipped rule ids are 101110-101130. Ids 101131-101139 are reserved and unused. The map is in [ARCHITECTURE.md](../ARCHITECTURE.md).
+Events are JSON lines with `integration` = `b89_ferrispector`. Shipped rule ids are 101110-101134. Ids 101135-101139 are reserved and unused. The map is in [ARCHITECTURE.md](../ARCHITECTURE.md).
 
 | ID | Requirement | Priority | Status | Verification | Phase |
 |---|---|---|---|---|---|
 | FR-EVT-001 | An event shall carry host, rule id, SHA-256, extension, size, time, and policy hash as applicable, and shall not carry a path, file name, or file content. | Must | Implemented | `dlp/tests/test_ferrispector_telemetry.py`, `dlp/tests/test-ferrispector-telemetry.ps1`, `dlp/tests/test-ferrispector-protection.ps1` | 0 |
-| FR-EVT-002 | Each shipped event type shall be classified by the Wazuh rule in the event table (101110-101130), including frequency rules 101114, 101116, 101118, and 101120. | Must | Implemented | `dlp/tests/validate-dlp-fixtures.py`, `dlp/tests/check-logtest.py`, `dlp/integrations/wazuh/rules/rabbitdlp_rules.xml` | 0 |
+| FR-EVT-002 | Each shipped event type shall be classified by the Wazuh rule in the event table (101110-101134), including frequency rules 101114, 101116, 101118, and 101120. | Must | Implemented | `dlp/tests/validate-dlp-fixtures.py`, `dlp/tests/check-logtest.py`, `dlp/integrations/wazuh/rules/rabbitdlp_rules.xml` | 0 |
 | FR-EVT-003 | Each scan cycle shall be able to emit `scan_summary` with counters and coverage, without paths, and periodic summaries shall be throttled by the configured interval. | Must | Implemented | `dlp/tests/test_ferrispector_telemetry.py` | 0 |
 | FR-EVT-004 | The agent shall rotate `events.jsonl` and shall report storage health without deleting quarantine objects to free space. | Must | Implemented | `dlp/tests/test_ferrispector_telemetry.py` | 0 |
 | FR-EVT-005 | Local diagnostics shall record a code, an exception type, and an HTTP status, and shall not record the exception message. | Must | Partial | `dlp/endpoint/ferrispector.py`, `dlp/endpoint/ferrispector.ps1` | 0 |
-| FR-EVT-006 | Events shall distinguish detected, blocked, allowed by exception, and encrypted. | Must | Planned | `-` | 2 |
+| FR-EVT-006 | Events shall distinguish detected, blocked, allowed by exception, and encrypted. | Must | Partial | `dlp/tests/test_outlook_onmessagesend.py`, `dlp/tests/validate-dlp-fixtures.py` | 2 |
 | FR-EVT-007 | Mail detections from Exchange shall appear in the SOC queue within 15 minutes of the send, not only as a report in a mailbox. | Must | Planned | `-` | 1 |
 
 `FR-EVT-002` offline fixtures cover the non-frequency rules (`dlp/tests/dlp-expected-rules.txt`). Frequency rules are in `dlp/tests/dlp-logtest-expected.txt` and are executed by CI against Wazuh Manager 4.14.8 (`check-logtest.py`). Quarantine records on disk do store `original_path` for restore; that file is not the event stream (`FR-EVT-001`).
@@ -144,7 +144,7 @@ Events are JSON lines with `integration` = `b89_ferrispector`. Shipped rule ids 
 
 | ID | Requirement | Priority | Status | Verification | Phase |
 |---|---|---|---|---|---|
-| FR-INT-001 | This repository shall ship Wazuh rules for `integration` = `b89_ferrispector` using only ids 101110-101130, inside the reserved range 101110-101139. | Must | Implemented | `dlp/integrations/wazuh/rules/rabbitdlp_rules.xml`, `dlp/tests/validate-dlp-fixtures.py`, `dlp/tests/check-logtest.py` | 0 |
+| FR-INT-001 | This repository shall ship Wazuh rules for `integration` = `b89_ferrispector` using only ids 101110-101134, inside the reserved range 101110-101139. | Must | Implemented | `dlp/integrations/wazuh/rules/rabbitdlp_rules.xml`, `dlp/tests/validate-dlp-fixtures.py`, `dlp/tests/check-logtest.py` | 0 |
 | FR-INT-002 | Wazuh agent groups `dlp-windows`, `dlp-linux`, and `dlp-macos` shall label the platform and shall not add a second log source. | Should | Partial | `dlp/integrations/wazuh/README.md`, `dlp/integrations/wazuh/agent-groups` | 0 |
 | FR-INT-003 | The Exchange script shall create, audit, block, list, and remove only its own transport rules, and its offline test shall use simulated cmdlets. | Must | Implemented | `dlp/integrations/m365-exchange/test-exchange-dlp-rules.ps1`, `dlp/integrations/m365-exchange/set-exchange-dlp-rules.ps1` | 0 |
 | FR-INT-004 | The browser script shall apply and remove site blocks only in the policies it owns, and its test shall use a temporary registry branch. | Must | Implemented | `dlp/integrations/windows-egress-channels/test-browser-egress-block.ps1` | 0 |
