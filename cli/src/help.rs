@@ -237,6 +237,23 @@ Examples:
 yr scan --recursive --exclude ./files/private rules.yar ./files
 yr scan --exclude ./files/excluded.bin --exclude ./files/private rules.yar ./files"#;
 
+pub const SCAN_ARCHIVES_LONG_HELP: &str = r#"Also scan the entries of ZIP-based files (zip, docx, xlsx, pptx, odt...)
+
+When a scanned file starts with the ZIP local file header (PK\x03\x04), each
+entry is decompressed and scanned with the same rules. Matching entries are
+reported as separate results whose path is `<file path>!<entry name>`.
+
+Entries whose name ends in `.xml` are converted to plain text before being
+scanned: tags are removed, the basic XML entities are decoded and a line break
+is inserted after paragraphs, cells and strings, so that text split across
+multiple elements (e.g. Word runs) is contiguous.
+
+ZIP files inside the archive are expanded one level deep at most. Encrypted
+entries are skipped. The limits set with --archive-max-entries,
+--archive-max-entry-size, --archive-max-total and --archive-max-ratio protect
+against zip bombs. Skipped entries are reported in stderr, but they never make
+the scan fail."#;
+
 pub const SCAN_LIST_LONG_HELP: &str = r#"Indicate that TARGET_PATH is a file containing the paths to be scanned
 
 <TARGET_PATH> must be a text file containing one path per line, or `-` to read

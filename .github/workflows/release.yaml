@@ -247,7 +247,8 @@ jobs:
         files: yr-*/yara-x-*
 
   publish-crate:
-    if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    # crates.io and PyPI names belong to upstream YARA-X; the fork never publishes there.
+    if: ${{ startsWith(github.ref, 'refs/tags/v') && github.repository == 'VirusTotal/yara-x' }}
     needs: [ publish ]
     runs-on: ubuntu-latest
     steps:
@@ -275,7 +276,7 @@ jobs:
         cargo publish -p yara-x-cli
 
   publish-py:
-    if: ${{ startsWith(github.ref, 'refs/tags/v') }}
+    if: ${{ startsWith(github.ref, 'refs/tags/v') && github.repository == 'VirusTotal/yara-x' }}
     needs: [ build-py ]
     runs-on: ubuntu-latest
     environment:

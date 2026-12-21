@@ -7,6 +7,8 @@ mod crx;
 mod cuckoo;
 #[cfg(feature = "dex-module")]
 mod dex;
+#[cfg(feature = "dlp-module")]
+mod dlp;
 #[cfg(feature = "dotnet-module")]
 mod dotnet;
 #[cfg(feature = "elf-module")]

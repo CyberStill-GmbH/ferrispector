@@ -1,3 +1,4 @@
+mod archive;
 mod check;
 mod compile;
 mod completion;

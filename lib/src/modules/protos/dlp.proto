@@ -1,0 +1,17 @@
+syntax = "proto2";
+import "yara.proto";
+
+package dlp;
+
+option (yara.module_options) = {
+  name : "dlp"
+  root_message: "dlp.Dlp"
+  cargo_feature: "dlp-module"
+  description: "Provides validators for data-loss prevention identifiers such as payment card numbers, Peru RUC, and AWS access key IDs."
+};
+
+message Dlp {
+  // This module contains only exported functions that validate data-loss
+  // prevention identifiers (credit card numbers, Peru RUC, AWS access key
+  // IDs, etc.) found in the scanned data. It doesn't return any data.
+}
