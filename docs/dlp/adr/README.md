@@ -24,6 +24,7 @@ Records for RabbitDLP.
 | 0018 | [Partial-document similarity by word shingles](0018-shingle-similarity.md) | Accepted |
 | 0019 | [Optional OCR stays off, and no engine is wired](0019-ocr-optional.md) | Accepted |
 | 0021 | [Windows pre-write control with a file-system minifilter](0021-windows-minifilter-prewrite.md) | Proposed |
+| 0026 | [Default validator policy](0026-default-validator-policy.md) | Accepted |
 | 0027 | [Deployment formats for MDM: MSI, native Linux packages, and silent enrollment](0027-deployment-formats.md) | Accepted |
 | 0028 | [Update channels: stable and beta rings, staged percentages, and health rollback](0028-update-channels.md) | Accepted |
 

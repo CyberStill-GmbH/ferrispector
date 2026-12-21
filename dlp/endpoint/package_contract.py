@@ -62,8 +62,9 @@ MINIMUM_OS = {
     "macos": "macOS 12 o posterior con Python 3 y agente Wazuh",
     "linux": "Distribución glibc con systemd, Python 3 y agente Wazuh",
 }
-# Policy sources the builder may compile. ``validated-identifiers.yar`` imports the
-# Ferrispector ``dlp`` module and is compiled only into Ferrispector CLI packages.
+# Fuentes de política que el builder puede compilar. ``validated-identifiers.yar``
+# es la política por defecto de validadores e importa el módulo ``dlp``; solo
+# entra en paquetes Ferrispector CLI.
 STARTER_POLICY_SOURCE = "starter-credentials.yar"
 VALIDATED_POLICY_SOURCE = "validated-identifiers.yar"
 POLICY_SOURCES = (STARTER_POLICY_SOURCE, VALIDATED_POLICY_SOURCE)
