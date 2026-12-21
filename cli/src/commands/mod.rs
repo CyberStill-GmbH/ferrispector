@@ -7,6 +7,7 @@ mod deps;
 mod dump;
 mod fix;
 mod fmt;
+mod modules;
 mod scan;
 
 pub use check::*;
@@ -18,6 +19,7 @@ pub use deps::*;
 pub use dump::*;
 pub use fix::*;
 pub use fmt::*;
+pub use modules::*;
 pub use scan::*;
 
 use std::borrow::Cow;
@@ -74,6 +76,7 @@ pub fn cli() -> Command {
             #[cfg(feature = "debug-cmd")]
             commands::debug(),
             commands::dump(),
+            commands::modules(),
             commands::fmt(),
             commands::fix(),
             commands::completion(),
@@ -300,7 +303,7 @@ where
                 })?;
 
                 let src = SourceCode::from(src.as_slice())
-                    .with_origin(file_path.as_os_str().to_str().unwrap());
+                    .with_origin(file_path.to_string_lossy());
 
                 if args.get_flag("path-as-namespace") {
                     compiler

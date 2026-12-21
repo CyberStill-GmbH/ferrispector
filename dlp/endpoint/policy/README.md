@@ -29,6 +29,7 @@ in tests.
 | B89-DLP-PII-005 | `B89_PII_PERU_RUC_VALID` | Medium | Peru RUC with prefix 10/15/17/20 and a valid check digit | Off |
 | B89-DLP-CRED-011 | `B89_CRED_AWS_ACCESS_KEY_ID` | High | AWS access key ID (known prefix and base32) | Off |
 | B89-DLP-FP-001 | `B89_DLP_EXACT_FILE_FINGERPRINT` | High | Exact SHA-256 in the corporate catalog | Always available |
+| B89-DLP-FP-002 | `B89_DLP_TEXT_FINGERPRINT` | High | `text-v1` digest of a PDF or DOCX in `fingerprints-text-v1.txt` | Only when that catalog is non-empty. Not quarantined. On an egress channel it is a reason to encrypt |
 
 High severity means a credential-shaped value was found; it does not prove the credential is
 live, belongs to the organization or leaked. The analyst validates context and rotates or
@@ -56,7 +57,14 @@ reports it in `unavailableRuleIds` on the policy acknowledgement. Decision:
 names, paths or notes). The endpoint hashes each observed file and compares it with the
 catalog. A match alerts without sending name, path, content or matched strings. Administrators
 maintain the catalog from the console; changes reach enrolled endpoints within 30 seconds. An
-exact hash detects byte-identical copies only; edited documents need content fingerprinting
+exact hash detects byte-identical copies only. `fingerprints-text-v1.txt`, beside that
+file, holds one `text-v1:` value per line (64 hex digits, comments and blanks allowed). The
+agent writes it when the policy includes `fingerprintsTextV1` and leaves it untouched when
+the field is absent. An empty catalog does not start `rabbitdlp-protect fingerprint`. A match
+alerts as `B89_DLP_TEXT_FINGERPRINT` (Wazuh 101130), is not quarantined, and on an egress
+channel is encrypted. Decision:
+[ADR 0016](../../../docs/dlp/adr/0016-text-v1-agent.md). Edited documents that are not the
+same normalized text need a different detector
 (see `../document_fingerprint/`).
 
 Optional quarantine applies only to exact fingerprint matches: the file is copied to the
