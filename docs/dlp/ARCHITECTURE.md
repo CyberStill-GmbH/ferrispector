@@ -46,7 +46,7 @@ flowchart LR
     A --> Q
     A --> L
   end
-  WA[Wazuh agent] -->|JSON log| WM[Wazuh manager<br/>rules 101110-101134]
+  WA[Wazuh agent] -->|JSON log| WM[Wazuh manager<br/>rules 101110-101139]
   L --> WA
   WM --> IX[(Wazuh indexer)] --> SOC[B89 ingestion + SOC queue]
   A <-->|HTTPS: enroll, policy, ack, heartbeat, update| API[B89 control plane API]
@@ -130,8 +130,13 @@ or content.**
 | `channel_decision` (`outcome=blocked`) | 101132 | Outlook OnMessageSend match in block; the destination did not receive the body |
 | `channel_decision` (`outcome=allowed_by_exception`) | 101133 | A time-bound content hash exception allowed the send |
 | `channel_decision` (`outcome=encrypted`) | 101134 | Channel outcome encrypted (schema; mail send does not encrypt) |
+| `windows_prewrite` (`detected`) | 101135 | Windows USB/egress channel saw a classified copy in audit, or could not deny |
+| `windows_prewrite` (`blocked`) | 101136 | Simulated or loaded minifilter denied the write |
+| `windows_prewrite` (`allowed_by_exception`) | 101137 | A current exception allowed the copy |
+| `windows_prewrite` (`encrypted`) | 101138 | Fallback encrypt-on-egress after a write the hook could not deny |
+| `windows_prewrite_unavailable` | 101139 | Minifilter cannot load (attestation signing missing) |
 
-Rule IDs 101110-101139 are reserved for RabbitDLP. 101130 is unused on this branch.
+Rule IDs 101110-101139 are reserved for RabbitDLP.
 
 ### Trust boundaries and security properties
 

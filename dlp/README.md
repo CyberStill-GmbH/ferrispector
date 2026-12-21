@@ -13,7 +13,8 @@ deploying.
 | [`protect/`](protect/) | `rabbitdlp-protect`, the Rust helper that extracts text from Office/PDF/ZIP and encrypts files with age |
 | [`agent/`](agent/) | `rabbitdlp-agent` skeleton: loads policy, scans with the Ferrispector library, emits redacted events. Script agents remain supported. |
 | [`tests/`](tests/) | Unit tests, detection corpus and promotion gate, Wazuh fixtures, end-to-end encryption tests |
-| [`integrations/wazuh/`](integrations/wazuh/README.md) | Wazuh rules 101110-101134 and agent groups |
+| [`windows-prewrite/`](windows-prewrite/README.md) | Windows minifilter design and userspace pre-write bridge (driver not loadable without attestation signing) |
+| [`integrations/wazuh/`](integrations/wazuh/README.md) | Wazuh rules 101110-101139 and agent groups |
 | [`integrations/m365-exchange/`](integrations/m365-exchange/README.md) | Exchange Online transport rules for credentials in mail |
 | [`integrations/outlook-addin/`](integrations/outlook-addin/README.md) | Outlook `OnMessageSend` add-in (audit first, then block or off) |
 | [`classify/`](classify/README.md) | Classification API the Outlook add-in calls (`yr` + starter policy) |
