@@ -34,7 +34,7 @@ An enterprise endpoint DLP is usually judged on six capabilities. RabbitDLP toda
 | Channel coverage | **Partial** | USB and sync folders only; see the channel matrix. |
 | Prevention mode | **Post-write** | The file is encrypted seconds after it is written to the destination. A commercial agent with a file-system filter driver denies the write instead. |
 | Central policy | **Done (control plane in b89-secops)** | Revisioned policy with compare-and-swap, acknowledgement per endpoint, per-group policy (migration ready, UI uncommitted). |
-| Incident workflow | **Done for SIEM** | Wazuh rules 101110-101134, B89 SOC queue, P1 for encrypt/failed-to-encrypt. Mail alerts go to a mailbox, not the SOC queue. |
+| Incident workflow | **Done for SIEM** | Wazuh rules 101110-101139, B89 SOC queue, P1 for encrypt/failed-to-encrypt. Mail alerts go to a mailbox, not the SOC queue. |
 | Fleet operations | **Mostly done** | Graphical installers, enrollment tokens, per-endpoint credential, auto-update, diagnostics, uninstall with quarantine preservation. Unsigned, no MDM packages. |
 
 ## Channel matrix
