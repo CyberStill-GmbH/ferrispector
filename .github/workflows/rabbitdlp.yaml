@@ -57,6 +57,10 @@ jobs:
           python -B -m unittest discover -s dlp/endpoint/document_fingerprint -v
       - name: Wazuh rule fixtures (offline)
         run: python dlp/tests/validate-dlp-fixtures.py
+      - name: Text fingerprint on the Windows agent
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File dlp/tests/test-text-fingerprint.ps1
 
   wazuh-logtest:
     name: Wazuh rules in a real manager

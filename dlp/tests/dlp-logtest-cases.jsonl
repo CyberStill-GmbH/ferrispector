@@ -50,3 +50,4 @@
 {"integration":"b89_ferrispector","endpoint":"PC-PRUEBA-01","event_type":"usb_storage_connected","device_model":"USB de prueba","device_serial":"SERIE-0","device_bus":"USB","usb_policy":"off"}
 {"integration":"b89_ferrispector","endpoint":"PC-PRUEBA-01","event_type":"usb_storage_connected","device_model":"USB de prueba","device_serial":"SERIE-1","device_bus":"USB","usb_policy":"off"}
 {"integration":"b89_ferrispector","endpoint":"PC-PRUEBA-01","event_type":"usb_storage_connected","device_model":"USB de prueba","device_serial":"SERIE-2","device_bus":"USB","usb_policy":"off"}
+{"integration":"b89_ferrispector","event_type":"match","endpoint":"PC-PRUEBA-01","yara_rule_id":"B89_DLP_TEXT_FINGERPRINT","text_fingerprint":"text-v1:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","file_sha256":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","file_extension":".docx","file_size_bytes":90000}
