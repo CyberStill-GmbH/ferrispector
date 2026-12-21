@@ -8,11 +8,14 @@ result changes if the conversion alters the extracted text (reordered columns, i
 numbers).
 
 **Status:** library with tests, and the same algorithm as
-`rabbitdlp-protect fingerprint --in FILE` (`dlp/protect`). The command is not
-called by the agent or the console yet. Shared vectors live in
+`rabbitdlp-protect fingerprint --in FILE` (`dlp/protect`). The endpoint agents
+call that command when the policy catalog `fingerprintsTextV1` is non-empty
+([ADR 0016](../../../docs/dlp/adr/0016-text-v1-agent.md)). The console does not
+register a document yet; until Word and LibreOffice PDFs agree with this
+extractor, registration has to use the Rust command rather than this library.
+Shared vectors live in
 [`vectors/manifest.json`](vectors/manifest.json); both this suite and
-`cargo test --locked` in `dlp/protect` check them. The algorithm and the
-later wiring are described in
+`cargo test --locked` in `dlp/protect` check them. The algorithm is described in
 [ADR 0010](../../../docs/dlp/adr/0010-text-v1-fingerprint.md).
 
 Requires Python 3.10+ and the pinned pypdf. From this directory, in a dedicated environment:

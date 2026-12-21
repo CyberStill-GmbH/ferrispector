@@ -30,10 +30,10 @@ PRODUCT = "RabbitDLP"
 PRODUCT_VERSION = "1.3.0"
 ENGINE = "YARA-X CLI"
 ENGINE_VERSION = "1.24.0"
-# `yr` built from this repository (YARA-X 1.24.0 plus the `dlp` module and `--scan-archives`).
+# `yr` built from this repository (YARA-X 1.25.0 plus the `dlp` module and `--scan-archives`).
 # Must equal [workspace.package].version in the root Cargo.toml; CI checks it.
 FORK_ENGINE = "Ferrispector CLI"
-FORK_ENGINE_VERSION = "1.24.0-b89.1"
+FORK_ENGINE_VERSION = "1.25.0"
 ACCEPTED_ENGINES = ((ENGINE, ENGINE_VERSION), (FORK_ENGINE, FORK_ENGINE_VERSION))
 INSTALL_MODE = (
     "detection, exact-fingerprint quarantine and optional removable-storage control "

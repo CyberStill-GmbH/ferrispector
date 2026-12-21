@@ -10,7 +10,7 @@
     DLP de endpoints (Ferrispector). El agente escribe JSONL con integration=b89_ferrispector; nunca
     rutas ni contenido. Corre en Windows, macOS y Linux: prefijo «B89 DLP:», no «B89 Windows:».
     Hallazgos: 101110 (dato sensible, nivel 5), 101111 (credencial, nivel 8), 101112 (copia exacta de
-    un documento protegido, nivel 10). Salud del agente: 101113-101118.
+    un documento protegido, nivel 10), 101130 (copia convertida, text-v1, nivel 10). Salud del agente: 101113-101118.
   -->
   <rule id="101110" level="5">
     <decoded_as>json</decoded_as>
@@ -206,8 +206,15 @@
     </mitre>
     <group>b89_dlp,b89_endpoint,b89_dlp_protection,</group>
   </rule>
+  <rule id="101130" level="10">
+    <if_sid>101110</if_sid>
+    <field name="yara_rule_id">^B89_DLP_TEXT_FINGERPRINT$</field>
+    <description>B89 DLP: apareció una copia convertida de un documento registrado en el equipo $(endpoint).</description>
+    <options>no_full_log</options>
+    <group>b89_dlp,b89_endpoint,</group>
+  </rule>
   <!--
-    Canal Outlook OnMessageSend (101131-101134). 101130 queda libre para el evento de
+    Canal Outlook OnMessageSend (101131-101134). 101130 es el evento de
     huella text-v1. El evento channel_decision distingue detected, blocked,
     allowed_by_exception y encrypted. Nunca asunto, cuerpo, destinatario ni nombre.
   -->

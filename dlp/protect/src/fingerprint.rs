@@ -1,9 +1,9 @@
 //! Huella text-v1 de un PDF o DOCX.
 //!
 //! Mismo algoritmo que `dlp/endpoint/document_fingerprint/fingerprint.py`: texto
-//! en orden, NFKC, casefold, espacios colapsados y SHA-256. El plan para
-//! enchufarlo al agente está en
-//! `docs/dlp/adr/0010-text-v1-fingerprint.md`. Este módulo no lo llama.
+//! en orden, NFKC, casefold, espacios colapsados y SHA-256. El agente lo
+//! pide con `fingerprint --in` cuando la política trae `fingerprintsTextV1`
+//! (`docs/dlp/adr/0010-text-v1-fingerprint.md`, `docs/dlp/adr/0016-text-v1-agent.md`).
 
 use std::{
     fs::{self, File},
@@ -397,12 +397,12 @@ fn decode_bytes(bytes: &[u8]) -> Result<&str, Failure> {
     std::str::from_utf8(bytes).map_err(|_| Failure("invalid_document"))
 }
 
-fn normalize_text(text: &str) -> String {
+pub(crate) fn normalize_text(text: &str) -> String {
     let compatible: String = text.nfkc().collect();
     casefold(&compatible).split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-fn casefold(text: &str) -> String {
+pub(crate) fn casefold(text: &str) -> String {
     let mut folded = String::with_capacity(text.len());
     for character in text.chars() {
         match CASEFOLD.binary_search_by_key(&(character as u32), |row| row.0) {

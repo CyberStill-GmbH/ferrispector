@@ -65,7 +65,10 @@ flowchart LR
   the whole disk and does not follow symlinks, junctions or cloud placeholders.
 - **Detection.** Each changed file is hashed (SHA-256) and scanned by `yr` with the compiled
   policy. Office, PDF and ZIP files are also converted to text by `rabbitdlp-protect
-  extract-text` so rules see the visible text (ZIP nested up to three levels).
+  extract-text` so rules see the visible text (ZIP nested up to three levels). When the
+  policy carries `fingerprintsTextV1`, a PDF or DOCX is also hashed with
+  `rabbitdlp-protect fingerprint` and compared with that catalog
+  ([ADR 0016](adr/0016-text-v1-agent.md)).
 - **Actions.**
   - *Alert*: every match becomes a redacted event.
   - *Quarantine*: only for exact SHA-256 fingerprints, and only if the policy enables it. The
@@ -92,6 +95,7 @@ revisioned policy document:
 | `extendedEnabledRuleIds` | Newer rules; older agents ignore them and stay "pending" |
 | `detectOnlyRuleIds` | Rules that may alert but never trigger encryption |
 | fingerprints | SHA-256 catalog, hex only, no names |
+| `fingerprintsTextV1` | Optional `text-v1:` catalog. Omitted: keep the previous file. `[]`: clear it. |
 | quarantine | Quarantine exact fingerprint matches |
 | USB policy | `unrestricted`, `read-only`, `block`, or Defender SID groups |
 | `egressProtection` | `{mode: off|egress, recipient: age1..., egressRoots: [...]}` |
@@ -110,7 +114,7 @@ or content.**
 
 | `event_type` | Wazuh rule | Meaning |
 |---|---|---|
-| `match` | 101110 / 101111 / 101112 | Sensitive data, credential, exact fingerprint copy |
+| `match` | 101110 / 101111 / 101112 / 101130 | Sensitive data, credential, exact fingerprint copy, text-v1 copy |
 | `policy_sync_error` | 101113, sustained 101114 | Policy could not be fetched or applied |
 | `scan_error` | 101115, sustained 101116 | Files could not be scanned |
 | `heartbeat_error` | 101117, sustained 101118 | Control plane unreachable |

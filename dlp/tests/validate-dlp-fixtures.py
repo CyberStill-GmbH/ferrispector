@@ -37,7 +37,7 @@ def classify(event: dict) -> str:
     if telemetry(event):
         return telemetry(event)
     if matches("101110", event):
-        for child in ("101112", "101111"):
+        for child in ("101130", "101112", "101111"):
             if matches(child, event):
                 return child
         return "101110"
