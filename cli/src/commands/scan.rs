@@ -2,8 +2,9 @@ use std::borrow::Cow;
 use std::cmp::min;
 use std::fs::File;
 use std::path::{Path, PathBuf};
+use std::process;
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Error, bail};
@@ -26,7 +27,7 @@ use crate::commands::{
 };
 use crate::console::Draw;
 use crate::walk::Message;
-use crate::{help, walk};
+use crate::{EXIT_TIMEOUT, help, walk};
 
 #[derive(Clone, ValueEnum)]
 enum OutputFormats {
@@ -148,6 +149,7 @@ pub fn scan() -> Command {
                 .value_parser(value_parser!(u8).range(1..)),
             arg!(-a --"timeout" <SECONDS>)
                 .help("Abort scanning after the given number of seconds")
+                .long_help(help::TIMEOUT_LONG_HELP)
                 .value_parser(value_parser!(u64).range(1..))
     ]))
 }
@@ -356,216 +358,241 @@ pub fn exec_scan(args: &ArgMatches, config: &Config) -> anyhow::Result<()> {
     #[cfg(feature = "rules-profiling")]
     let slowest_rules: Mutex<Vec<ProfilingData>> = Mutex::new(Vec::new());
 
-    w.walk(
-        state,
-        // Initialization
-        |_, _| {
-            let mut scanner = Scanner::new(rules_ref);
+    let state = w
+        .walk(
+            state,
+            // Initialization
+            |_, _| {
+                let mut scanner = Scanner::new(rules_ref);
 
-            if let Some(ref vars) = external_vars {
-                for (ident, value) in vars {
-                    // It's ok to use `unwrap()`, this can not fail because
-                    // we already verified that external variables are correct.
-                    scanner.set_global(ident.as_str(), value).unwrap();
-                }
-            }
-
-            if no_mmap {
-                scanner.use_mmap(false);
-            }
-
-            if fast_scan {
-                scanner.fast_scan(true);
-            }
-
-            if let Some(max_matches_per_pattern) = max_matches_per_pattern {
-                scanner.max_matches_per_pattern(*max_matches_per_pattern);
-            }
-
-            scanner
-        },
-        // File handler. Called for every file found while walking the path.
-        |state, output, file_path, scanner| {
-            if !disable_console_logs {
-                let output = output.clone();
-                let path = file_path.display().to_string();
-                scanner.console_log(move |msg| {
-                    output
-                        .send(Message::Error(format!("{}: {}", path.paint(Yellow), msg.paint(Yellow))))
-                        .unwrap();
-                });
-            }
-
-            let elapsed_time = Instant::elapsed(&start_time);
-
-            if let Some(timeout) = timeout {
-                // Discount the already elapsed time from the timeout passed to
-                // the scanner.
-                if let Some(timeout) = timeout.checked_sub(elapsed_time) {
-                    scanner.set_timeout(timeout);
-                } else {
-                    return Err(Error::from(ScanError::Timeout));
-                }
-            }
-
-            let now = Instant::now();
-
-            state
-                .files_in_progress
-                .lock()
-                .unwrap()
-                .push((file_path.to_path_buf(), now));
-
-            let scan_options = all_metadata.iter().fold(
-                ScanOptions::new(),
-                |acc, (module_name, meta)| {
-                    acc.set_module_metadata(module_name, meta)
-                },
-            );
-
-            let scan_results = scanner
-                .scan_file_with_options(file_path.as_path(), scan_options)
-                .with_context(|| format!("scanning {:?}", file_path));
-
-            state
-                .files_in_progress
-                .lock()
-                .unwrap()
-                .retain(|(p, _)| !file_path.eq(p));
-
-            let scan_results = scan_results?;
-            let mut wanted_rules = select_rules(&scan_results, negate, only_tag);
-
-            state.num_scanned_files.fetch_add(1, Ordering::Relaxed);
-
-            // The number of matching files is incremented only if
-            // `on_file_scanned` returns `true`, which indicates that the
-            // match is actually included in the output and not ignored.
-            let mut matched = output_handler.on_file_scanned(
-                &file_path,
-                None,
-                &mut wanted_rules,
-                output,
-            );
-
-            drop(wanted_rules);
-            drop(scan_results);
-
-            // When `--scan-archives` is used, the entries of ZIP-based files
-            // are scanned with the same rules, each entry is reported as
-            // `<file path>!<entry name>`. Entries skipped because of limits
-            // are reported in stderr, they never make the scan fail.
-            if scan_archives && archive::is_zip_file(&file_path) {
-                archive::walk_zip_file(
-                    &file_path,
-                    &archive_limits,
-                    |entry_name, data| {
-                        let scan_options = all_metadata.iter().fold(
-                            ScanOptions::new(),
-                            |acc, (module_name, meta)| {
-                                acc.set_module_metadata(module_name, meta)
-                            },
-                        );
-                        let scan_results = match scanner
-                            .scan_with_options(data, scan_options)
-                        {
-                            Ok(scan_results) => scan_results,
-                            Err(ScanError::Timeout) => {
-                                return Err(Error::from(ScanError::Timeout))
-                            }
-                            Err(err) => {
-                                let _ = output.send(Message::Error(format!(
-                                    "{}scanning {}!{}: {}",
-                                    "warning: ".paint(Yellow).bold(),
-                                    file_path.display(),
-                                    entry_name,
-                                    err
-                                )));
-                                return Ok(());
-                            }
-                        };
-                        let mut wanted_rules =
-                            select_rules(&scan_results, negate, only_tag);
-                        matched |= output_handler.on_file_scanned(
-                            &file_path,
-                            Some(entry_name),
-                            &mut wanted_rules,
-                            output,
-                        );
-                        Ok(())
-                    },
-                    |entry_name, reason| {
-                        let target = if entry_name.is_empty() {
-                            file_path.display().to_string()
-                        } else {
-                            format!("{}!{}", file_path.display(), entry_name)
-                        };
-                        let _ = output.send(Message::Error(format!(
-                            "{}skipping {}: {}",
-                            "warning: ".paint(Yellow).bold(),
-                            target,
-                            reason
-                        )));
-                    },
-                )?;
-            }
-
-            if matched {
-                state.num_matching_files.fetch_add(1, Ordering::Relaxed);
-            }
-
-            Ok(())
-        },
-        // Finalization
-        #[allow(unused_variables)]
-        |scanner, _| {
-            #[cfg(feature = "rules-profiling")]
-            if profiling {
-                let mut mer = slowest_rules.lock().unwrap();
-                for profiling_data in scanner.slowest_rules(1000) {
-                    if let Some(r) = mer.iter_mut().find(|r| {
-                        r.rule == profiling_data.rule
-                            && r.namespace == profiling_data.namespace
-                    }) {
-                        r.condition_exec_time +=
-                            profiling_data.condition_exec_time;
-                        r.pattern_matching_time +=
-                            profiling_data.pattern_matching_time;
-                        r.total_time += profiling_data.condition_exec_time
-                            + profiling_data.pattern_matching_time;
-                    } else {
-                        mer.push(profiling_data.into());
+                if let Some(ref vars) = external_vars {
+                    for (ident, value) in vars {
+                        // It's ok to use `unwrap()`, this can not fail because
+                        // we already verified that external variables are correct.
+                        scanner.set_global(ident.as_str(), value).unwrap();
                     }
                 }
-            }
-        },
-        // Walk done.
-        |output| output_handler.on_done(output),
-        // Error handler
-        |err, output| {
-            let error = err.to_string();
-            let root_cause = err.root_cause().to_string();
-            let msg = if error != root_cause {
-                format!(
-                    "{}{error}: {root_cause}",
-                    "error: ".paint(Red).bold(),
-                )
-            } else {
-                format!("{}{error}", "error: ".paint(Red).bold())
-            };
 
-            let _ = output.send(Message::Error(msg));
+                if no_mmap {
+                    scanner.use_mmap(false);
+                }
 
-            // In case of timeout walk is aborted.
-            if let Ok(scan_err) = err.downcast::<ScanError>()
-                && matches!(scan_err, ScanError::Timeout) {
+                if fast_scan {
+                    scanner.fast_scan(true);
+                }
+
+                if let Some(max_matches_per_pattern) = max_matches_per_pattern
+                {
+                    scanner.max_matches_per_pattern(*max_matches_per_pattern);
+                }
+
+                scanner
+            },
+            // File handler. Called for every file found while walking the path.
+            |state, output, file_path, scanner| {
+                if !disable_console_logs {
+                    let output = output.clone();
+                    let path = file_path.display().to_string();
+                    scanner.console_log(move |msg| {
+                        output
+                            .send(Message::Error(format!(
+                                "{}: {}",
+                                path.paint(Yellow),
+                                msg.paint(Yellow)
+                            )))
+                            .unwrap();
+                    });
+                }
+
+                let elapsed_time = Instant::elapsed(&start_time);
+
+                if let Some(timeout) = timeout {
+                    // Discount the already elapsed time from the timeout passed to
+                    // the scanner.
+                    if let Some(timeout) = timeout.checked_sub(elapsed_time) {
+                        scanner.set_timeout(timeout);
+                    } else {
+                        state.timed_out.store(true, Ordering::Relaxed);
+                        return Err(Error::from(ScanError::Timeout));
+                    }
+                }
+
+                let now = Instant::now();
+
+                state
+                    .files_in_progress
+                    .lock()
+                    .unwrap()
+                    .push((file_path.to_path_buf(), now));
+
+                let scan_options = all_metadata.iter().fold(
+                    ScanOptions::new(),
+                    |acc, (module_name, meta)| {
+                        acc.set_module_metadata(module_name, meta)
+                    },
+                );
+
+                let scan_results = scanner
+                    .scan_file_with_options(file_path.as_path(), scan_options);
+
+                if matches!(scan_results, Err(ScanError::Timeout)) {
+                    state.timed_out.store(true, Ordering::Relaxed);
+                }
+
+                let scan_results = scan_results
+                    .with_context(|| format!("scanning {:?}", file_path));
+
+                state
+                    .files_in_progress
+                    .lock()
+                    .unwrap()
+                    .retain(|(p, _)| !file_path.eq(p));
+
+                let scan_results = scan_results?;
+                let mut wanted_rules =
+                    select_rules(&scan_results, negate, only_tag);
+
+                state.num_scanned_files.fetch_add(1, Ordering::Relaxed);
+
+                // The number of matching files is incremented only if
+                // `on_file_scanned` returns `true`, which indicates that the
+                // match is actually included in the output and not ignored.
+                let mut matched = output_handler.on_file_scanned(
+                    &file_path,
+                    None,
+                    &mut wanted_rules,
+                    output,
+                );
+
+                drop(wanted_rules);
+                drop(scan_results);
+
+                // When `--scan-archives` is used, the entries of ZIP-based files
+                // are scanned with the same rules, each entry is reported as
+                // `<file path>!<entry name>`. Entries skipped because of limits
+                // are reported in stderr, they never make the scan fail.
+                if scan_archives && archive::is_zip_file(&file_path) {
+                    archive::walk_zip_file(
+                        &file_path,
+                        &archive_limits,
+                        |entry_name, data| {
+                            let scan_options = all_metadata.iter().fold(
+                                ScanOptions::new(),
+                                |acc, (module_name, meta)| {
+                                    acc.set_module_metadata(module_name, meta)
+                                },
+                            );
+                            let scan_results = match scanner
+                                .scan_with_options(data, scan_options)
+                            {
+                                Ok(scan_results) => scan_results,
+                                Err(ScanError::Timeout) => {
+                                    state
+                                        .timed_out
+                                        .store(true, Ordering::Relaxed);
+                                    return Err(Error::from(
+                                        ScanError::Timeout,
+                                    ));
+                                }
+                                Err(err) => {
+                                    let _ =
+                                        output.send(Message::Error(format!(
+                                            "{}scanning {}!{}: {}",
+                                            "warning: ".paint(Yellow).bold(),
+                                            file_path.display(),
+                                            entry_name,
+                                            err
+                                        )));
+                                    return Ok(());
+                                }
+                            };
+                            let mut wanted_rules =
+                                select_rules(&scan_results, negate, only_tag);
+                            matched |= output_handler.on_file_scanned(
+                                &file_path,
+                                Some(entry_name),
+                                &mut wanted_rules,
+                                output,
+                            );
+                            Ok(())
+                        },
+                        |entry_name, reason| {
+                            let target = if entry_name.is_empty() {
+                                file_path.display().to_string()
+                            } else {
+                                format!(
+                                    "{}!{}",
+                                    file_path.display(),
+                                    entry_name
+                                )
+                            };
+                            let _ = output.send(Message::Error(format!(
+                                "{}skipping {}: {}",
+                                "warning: ".paint(Yellow).bold(),
+                                target,
+                                reason
+                            )));
+                        },
+                    )?;
+                }
+
+                if matched {
+                    state.num_matching_files.fetch_add(1, Ordering::Relaxed);
+                }
+
+                Ok(())
+            },
+            // Finalization
+            #[allow(unused_variables)]
+            |scanner, _| {
+                #[cfg(feature = "rules-profiling")]
+                if profiling {
+                    let mut mer = slowest_rules.lock().unwrap();
+                    for profiling_data in scanner.slowest_rules(1000) {
+                        if let Some(r) = mer.iter_mut().find(|r| {
+                            r.rule == profiling_data.rule
+                                && r.namespace == profiling_data.namespace
+                        }) {
+                            r.condition_exec_time +=
+                                profiling_data.condition_exec_time;
+                            r.pattern_matching_time +=
+                                profiling_data.pattern_matching_time;
+                            r.total_time += profiling_data.condition_exec_time
+                                + profiling_data.pattern_matching_time;
+                        } else {
+                            mer.push(profiling_data.into());
+                        }
+                    }
+                }
+            },
+            // Error handler
+            |err, output| {
+                let error = err.to_string();
+                let root_cause = err.root_cause().to_string();
+                let msg = if error != root_cause {
+                    format!(
+                        "{}{error}: {root_cause}",
+                        "error: ".paint(Red).bold(),
+                    )
+                } else {
+                    format!("{}{error}", "error: ".paint(Red).bold())
+                };
+
+                let _ = output.send(Message::Error(msg));
+
+                // In case of timeout walk is aborted.
+                if let Ok(scan_err) = err.downcast::<ScanError>()
+                    && matches!(scan_err, ScanError::Timeout)
+                {
                     return Err(scan_err.into());
                 }
 
-            Ok(())
-        },
-    )
+                Ok(())
+            },
+        )
         .unwrap();
+
+    output_handler.on_done();
 
     #[cfg(feature = "rules-profiling")]
     if profiling {
@@ -602,6 +629,10 @@ pub fn exec_scan(args: &ArgMatches, config: &Config) -> anyhow::Result<()> {
         }
     }
 
+    if state.timed_out.into_inner() {
+        process::exit(EXIT_TIMEOUT);
+    }
+
     Ok(())
 }
 
@@ -630,6 +661,7 @@ struct ScanState {
     num_scanned_files: AtomicUsize,
     num_matching_files: AtomicUsize,
     files_in_progress: Mutex<Vec<(PathBuf, Instant)>>,
+    timed_out: AtomicBool,
 }
 
 impl ScanState {
@@ -639,6 +671,7 @@ impl ScanState {
             num_scanned_files: AtomicUsize::new(0),
             num_matching_files: AtomicUsize::new(0),
             files_in_progress: Mutex::new(Vec::new()),
+            timed_out: AtomicBool::new(false),
         }
     }
 }
@@ -859,7 +892,7 @@ mod output_handler {
             output: &Sender<Message>,
         ) -> bool;
         /// Called when the last file has been scanned.
-        fn on_done(&self, _output: &Sender<Message>);
+        fn on_done(&self) {}
     }
 
     pub(super) struct TextOutputHandler {
@@ -1044,10 +1077,6 @@ mod output_handler {
 
             result
         }
-
-        fn on_done(&self, _output: &Sender<Message>) {
-            // Nothing to do here.
-        }
     }
 
     pub(super) struct NdjsonOutputHandler {
@@ -1068,8 +1097,17 @@ mod output_handler {
             scan_results: &mut dyn Iterator<Item = Rule>,
             output: &Sender<Message>,
         ) -> bool {
-            let path = display_path(file_path, entry);
-            let path = path.as_str();
+            // Paths are not guaranteed to be valid UTF-8, use a lossy
+            // conversion instead of panicking when they are not.
+            let path = match entry {
+                Some(entry) => Cow::Owned(format!(
+                    "{}!{}",
+                    file_path.to_string_lossy(),
+                    entry
+                )),
+                None => file_path.to_string_lossy(),
+            };
+            let path = path.as_ref();
 
             if self.output_options.count_only {
                 let count = scan_results.count();
@@ -1106,10 +1144,6 @@ mod output_handler {
 
             true
         }
-
-        fn on_done(&self, _output: &Sender<Message>) {
-            // Nothing to do here.
-        }
     }
 
     #[derive(serde::Serialize, Clone)]
@@ -1127,6 +1161,8 @@ mod output_handler {
     struct MatchJson {
         rule: String,
         file: String,
+        #[serde(skip)]
+        raw_path: PathBuf,
         #[serde(skip_serializing_if = "Option::is_none")]
         meta: Option<HashMap<String, serde_json::Value>>,
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -1217,15 +1253,15 @@ mod output_handler {
                 return false;
             }
 
-            let path = dunce::canonicalize(file_path)
-                .ok()
-                .as_ref()
-                .and_then(|absolute| absolute.to_str())
-                .map(|s| match entry {
-                    Some(entry) => format!("{s}!{entry}"),
-                    None => s.to_string(),
-                })
-                .unwrap_or_default();
+            // Fall back to the scanned path if canonicalize fails, and convert
+            // lossily so non-UTF-8 paths are reported instead of becoming "".
+            let canonical_path = dunce::canonicalize(file_path)
+                .unwrap_or_else(|_| file_path.to_path_buf());
+            let mut path = canonical_path.to_string_lossy().into_owned();
+            if let Some(entry) = entry {
+                path.push('!');
+                path.push_str(entry);
+            }
 
             // prepare the increment *outside* the critical section
             let matching_rules = matching_rules.map(|rule| {
@@ -1276,6 +1312,7 @@ mod output_handler {
                     rule: rule.identifier().to_string(),
                     meta,
                     file,
+                    raw_path: canonical_path.clone(),
                     tags,
                     strings,
                 }
@@ -1289,7 +1326,7 @@ mod output_handler {
             true
         }
 
-        fn on_done(&self, output: &Sender<Message>) {
+        fn on_done(&self) {
             let matches = {
                 let mut lock = self.output_buffer.lock().unwrap();
                 std::mem::take(&mut *lock)
@@ -1298,14 +1335,23 @@ mod output_handler {
 
             let rendered_json = match self.output_options.count_only {
                 true => {
+                    // Group by the original raw path so distinct non-UTF-8
+                    // file names whose lossy UTF-8 strings collide are not
+                    // merged into a single entry.
                     let json_output = matches
                         .iter()
                         .fold(HashMap::new(), |mut acc, it| {
-                            *acc.entry(&it.file).or_insert(0) += 1;
+                            let entry = acc
+                                .entry(&it.raw_path)
+                                .or_insert((&it.file, 0));
+                            entry.1 += 1;
                             acc
                         })
                         .into_iter()
-                        .map(|(path, count)| JsonCountOutput { path, count })
+                        .map(|(_, (path, count))| JsonCountOutput {
+                            path,
+                            count,
+                        })
                         .collect::<Vec<_>>();
 
                     serde_json::to_string_pretty(&json_output)
@@ -1318,7 +1364,7 @@ mod output_handler {
             }
             .expect("Derived Serialize impl should never fail");
 
-            output.send(Message::Info(rendered_json)).unwrap();
+            println!("{rendered_json}");
         }
     }
 }

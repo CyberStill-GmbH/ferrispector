@@ -19,9 +19,14 @@ Records for RabbitDLP.
 | 0013 | [Linux pre-write control with fanotify permission events and USBGuard](0013-linux-fanotify-and-usbguard.md) | Proposed |
 | 0014 | [Windows private ACLs: a fresh DACL by SID via SetAccessControl](0014-windows-private-acls.md) | Accepted |
 | 0015 | [Line endings: dlp stored as LF, PowerShell and Inno Setup as CRLF](0015-line-endings.md) | Accepted |
+| 0016 | [text-v1 fingerprint in the endpoint agents](0016-text-v1-agent.md) | Accepted |
 | 0017 | [Exact data match with salted identifier hashes](0017-exact-data-match.md) | Accepted |
 | 0018 | [Partial-document similarity by word shingles](0018-shingle-similarity.md) | Accepted |
-| 0019 | [Optional OCR stays off, and no engine is wired](0019-ocr-optional.md) | Accepted |
+| 0019 | [Optional OCR stays off, and no engine is wired](0019-ocr-optional.md) | Superseded |
+| 0021 | [Windows pre-write control with a file-system minifilter](0021-windows-minifilter-prewrite.md) | Proposed |
+| 0026 | [Default validator policy](0026-default-validator-policy.md) | Accepted |
+| 0027 | [Deployment formats for MDM: MSI, native Linux packages, and silent enrollment](0027-deployment-formats.md) | Accepted |
+| 0028 | [Update channels: stable and beta rings, staged percentages, and health rollback](0028-update-channels.md) | Accepted |
 | 0029 | [RabbitDLP changes merge to rabbitdlp/consolidate](0029-merge-target-consolidate.md) | Accepted |
 | 0030 | [Native channel blocks; Purview is not the prevention path](0030-native-blocks-instead-of-purview.md) | Accepted |
 | 0031 | [Default-on detection is six credential rules; other detectors stay off](0031-default-on-credential-rules.md) | Accepted |
@@ -39,5 +44,6 @@ Records for RabbitDLP.
 | 0043 | [Detection quality is a synthetic corpus and a promotion gate](0043-synthetic-corpus-promotion-gate.md) | Accepted |
 | 0044 | [Each platform ships a graphical installer around a contract-checked package](0044-graphical-installers.md) | Accepted |
 | 0045 | [rabbitdlp-protect is its own crate, outside the YARA-X workspace](0045-protect-crate-outside-workspace.md) | Accepted |
+| 0046 | [Optional OCR uses a local Tesseract binary](0046-ocr-tesseract.md) | Accepted |
 
 Style is MADR: status, date, context, decision, consequences, alternatives. Status is one of Proposed, Accepted, Superseded, Deprecated.
