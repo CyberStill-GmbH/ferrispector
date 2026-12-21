@@ -69,6 +69,10 @@ jobs:
           python -B -m unittest discover -s dlp/endpoint/document_fingerprint -v
       - name: Wazuh rule fixtures (offline)
         run: python dlp/tests/validate-dlp-fixtures.py
+      - name: Text fingerprint on the Windows agent
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File dlp/tests/test-text-fingerprint.ps1
 
   wazuh-logtest:
     name: Wazuh rules in a real manager
@@ -101,6 +105,20 @@ jobs:
             | docker exec -i rabbitdlp-wazuh-test /var/ossec/bin/wazuh-logtest > "$RUNNER_TEMP/dlp-logtest.txt" 2>&1 || true
           python3 dlp/tests/check-logtest.py "$RUNNER_TEMP/dlp-logtest.txt" dlp/tests/dlp-logtest-expected.txt
 
+  unified-agent-skeleton:
+    name: Unified Rust agent skeleton
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@6c977a6ca4077a0ceb28ffbe03f59d46e9ac8772
+        with:
+          toolchain: 1.95.0
+      - name: Test the rabbitdlp-agent skeleton
+        run: cargo test --locked --manifest-path dlp/agent/Cargo.toml
+
   corpus-with-fork-engine:
     name: Detection corpus with the Ferrispector engine
     runs-on: ubuntu-24.04
@@ -130,6 +148,10 @@ jobs:
           python3 dlp/tests/run-dlp-corpus.py --engine yr --yr target/release/yr --require-engine --out "$RUNNER_TEMP/dlp-corpus"
           python3 dlp/tests/dlp-promotion-gate.py --require-engine --matrix "$RUNNER_TEMP/dlp-corpus/matrix.json"
           cat "$RUNNER_TEMP/dlp-corpus/matrix.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Outlook OnMessageSend harness
+        env:
+          RABBITDLP_FORK_YR: target/release/yr
+        run: python3 -m unittest dlp.tests.test_outlook_onmessagesend -v
 
   protect-windows:
     name: Encrypt-on-egress (Windows)

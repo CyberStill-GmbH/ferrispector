@@ -5,8 +5,8 @@
 `rules/rabbitdlp_rules.xml` classifies RabbitDLP events (`integration = b89_ferrispector`).
 Install it on the manager as a local rule file (`/var/ossec/etc/rules/`) through your managed
 content pipeline; the endpoint installer never touches the manager. Rule IDs 101110-101139 are
-reserved for RabbitDLP. The event-to-rule table is in
-[ARCHITECTURE.md](../../../docs/dlp/ARCHITECTURE.md#event-schema).
+reserved for RabbitDLP. Shipped ids are 101110-101139. The event-to-rule
+table is in [ARCHITECTURE.md](../../../docs/dlp/ARCHITECTURE.md#event-schema).
 
 Check the rules against a real manager:
 
