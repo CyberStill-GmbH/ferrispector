@@ -7,7 +7,8 @@
 //!
 //! La salida es una línea JSON con códigos y hashes; nunca rutas, nombres ni contenido.
 //!
-//! `fingerprint` calcula la huella text-v1 de un PDF o DOCX. El agente todavía no la pide.
+//! `fingerprint` calcula la huella text-v1 de un PDF o DOCX. El agente la pide
+//! cuando la política trae un catálogo `fingerprintsTextV1`.
 //! `edm-match`, `shingle`, `shingle-compare` y `ocr` son los detectores de ADR 0017-0019.
 //! El agente no los llama. OCR no tiene motor.
 
