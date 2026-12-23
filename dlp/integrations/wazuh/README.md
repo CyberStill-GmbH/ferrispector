@@ -5,8 +5,10 @@
 `rules/rabbitdlp_rules.xml` classifies RabbitDLP events (`integration = b89_ferrispector`).
 Install it on the manager as a local rule file (`/var/ossec/etc/rules/`) through your managed
 content pipeline; the endpoint installer never touches the manager. Rule IDs 101110-101139 are
-reserved for RabbitDLP. The event-to-rule table is in
+reserved for RabbitDLP, together with 102200-102249 (101140-101199 belong to the Windows Sysmon
+rules in `b89-secops`). The event-to-rule table is in
 [ARCHITECTURE.md](../../../docs/dlp/ARCHITECTURE.md#event-schema).
+The macOS pre-write channel adds 102206-102209 (`macos_channel_control`).
 
 Check the rules against a real manager:
 

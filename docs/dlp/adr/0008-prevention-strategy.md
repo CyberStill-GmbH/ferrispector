@@ -2,7 +2,9 @@
 
 ## Status
 
-Accepted
+Superseded
+
+Superseded by [ADR 0030](0030-native-blocks-instead-of-purview.md). The license-first Purview gate is no longer the prevention path.
 
 ## Date
 
