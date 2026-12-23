@@ -52,7 +52,7 @@ An enterprise endpoint DLP is usually judged on six capabilities. RabbitDLP toda
 | Outlook attachment on the endpoint (real time) | Yes, add-in + classification API | Yes in `block` mode on the harness mailbox double | `channel_decision` 101131-101134 | Harness only; never run in a real Outlook tenant |
 | Browser upload (WhatsApp Web, Telegram Web, Drive, Dropbox) | Yes, credential rules in the native host | Yes in `block` mode: the destination receives no bytes. Default mode is `audit`. Site-block policies (also WeTransfer, Mega) remain available. | Detected, blocked, allowed by exception, encrypted (102200-102202) | Decision, native messaging, and a local Chrome profile in `dlp/tests/test_browser_channel.py`. Force-install on a managed browser is still open. |
 | WhatsApp / Telegram desktop apps | No | **No** (AppLocker/WDAC suggested, not shipped) | - | - |
-| SMB network share | No | **No** | - | - |
+| SMB network share | Yes, user-session helper | Yes in `block`: destination holds no bytes | 102210-102213 | Simulated mapped destination in unit tests |
 | Password-protected ZIP/Office/PDF, RAR, 7z to an egress point | Only that it left | No | 101129 | CI |
 | Scanned PDF or image | Command only | **No** | - | OCR command, agents unwired |
 | Clipboard, printing, Bluetooth, screen capture | No | **No** | - | - |

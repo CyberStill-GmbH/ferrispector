@@ -439,4 +439,54 @@
     </mitre>
     <group>b89_dlp,b89_endpoint,b89_dlp_protection,</group>
   </rule>
+  <!--
+    Canal SMB de sesión de usuario (102210-102213). El ayudante ve unidades mapeadas y UNC.
+    detected: auditoría. blocked: el destino no recibió bytes. allowed_by_exception: concesión
+    vigente. encrypted: el destino quedó en age. Nunca rutas, nombres ni contenido.
+  -->
+  <rule id="102210" level="5">
+    <decoded_as>json</decoded_as>
+    <field name="integration">^b89_ferrispector$</field>
+    <field name="event_type">^smb_channel$</field>
+    <field name="disposition">^detected$</field>
+    <description>B89 DLP: el canal SMB detectó una copia sensible en $(endpoint) (regla $(yara_rule_id)); el modo es auditoría.</description>
+    <options>no_full_log</options>
+    <mitre>
+      <id>T1052.001</id>
+    </mitre>
+    <group>b89_dlp,b89_endpoint,b89_dlp_smb,</group>
+  </rule>
+  <rule id="102211" level="10">
+    <decoded_as>json</decoded_as>
+    <field name="integration">^b89_ferrispector$</field>
+    <field name="event_type">^smb_channel$</field>
+    <field name="disposition">^blocked$</field>
+    <description>B89 DLP: el canal SMB bloqueó una copia sensible en $(endpoint) (regla $(yara_rule_id)); el destino no recibió bytes.</description>
+    <options>no_full_log</options>
+    <mitre>
+      <id>T1052.001</id>
+    </mitre>
+    <group>b89_dlp,b89_endpoint,b89_dlp_smb,</group>
+  </rule>
+  <rule id="102212" level="6">
+    <decoded_as>json</decoded_as>
+    <field name="integration">^b89_ferrispector$</field>
+    <field name="event_type">^smb_channel$</field>
+    <field name="disposition">^allowed_by_exception$</field>
+    <description>B89 DLP: una excepción vigente permitió una copia SMB clasificada en $(endpoint) (regla $(yara_rule_id)).</description>
+    <options>no_full_log</options>
+    <group>b89_dlp,b89_endpoint,b89_dlp_smb,</group>
+  </rule>
+  <rule id="102213" level="12">
+    <decoded_as>json</decoded_as>
+    <field name="integration">^b89_ferrispector$</field>
+    <field name="event_type">^smb_channel$</field>
+    <field name="disposition">^encrypted$</field>
+    <description>B89 DLP: el canal SMB dejó cifrada una copia sensible en $(endpoint) (regla $(yara_rule_id)).</description>
+    <options>no_full_log</options>
+    <mitre>
+      <id>T1052.001</id>
+    </mitre>
+    <group>b89_dlp,b89_endpoint,b89_dlp_smb,</group>
+  </rule>
 </group>

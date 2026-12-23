@@ -164,4 +164,5 @@ Decisions are Architecture Decision Records. The index, including status, is
 | [0019](adr/0019-ocr-optional.md) | OCR flag defaults off. Superseded on the engine by 0046. |
 | [0020](adr/0020-macos-endpoint-security.md) | Proposed: what Endpoint Security can deny before a write, the entitlement gap, encrypt-on-egress as fallback, and Wazuh ids 102206-102209. |
 | [0021](adr/0021-windows-minifilter-prewrite.md) | Proposed: Windows minifilter deny-before-write, attestation signing gap, encrypt-on-egress fallback. |
+| [0022](adr/0022-smb-user-session-helper.md) | Proposed: SMB uses a user-session helper that sees mapped drives; file-server screens stay a later option. |
 | [0046](adr/0046-ocr-tesseract.md) | Optional OCR shells out to local Tesseract, then scans with `yr`. |

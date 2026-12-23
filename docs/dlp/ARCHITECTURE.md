@@ -143,6 +143,10 @@ or content.**
 | `channel_control` (`blocked`) | 102204 | Linux pre-write hook denied the open |
 | `channel_control` (`allowed_by_exception`) | 102205 | A time-bound exception allowed the copy |
 | `macos_channel_control` | 102206 / 102207 / 102208 / 102209 | macOS USB or egress: detected, blocked, allowed by exception, encrypted |
+| `smb_channel` (`detected`) | 102210 | SMB copy classified in audit; the destination received the bytes |
+| `smb_channel` (`blocked`) | 102211 | SMB copy denied; the destination holds no bytes |
+| `smb_channel` (`allowed_by_exception`) | 102212 | A time-bound exception allowed the SMB copy |
+| `smb_channel` (`encrypted`) | 102213 | Allowed SMB copy replaced with age ciphertext |
 
 Rule IDs 101110-101139 and 102200-102249 are reserved for RabbitDLP; 101140-101199 belong to the Windows Sysmon rules in `b89-secops`. Browser detections in audit mode reuse `match` (101110 / 101111) and set `disposition=detected`. Linux pre-write encrypted copies still use `file_protection` (101126).
 
