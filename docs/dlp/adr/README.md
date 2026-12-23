@@ -26,6 +26,7 @@ Records for RabbitDLP.
 | 0020 | [macOS pre-write control with Endpoint Security](0020-macos-endpoint-security.md) | Proposed |
 | 0021 | [Windows pre-write control with a file-system minifilter](0021-windows-minifilter-prewrite.md) | Proposed |
 | 0022 | [SMB shares: user-session helper that sees mapped drives](0022-smb-user-session-helper.md) | Proposed |
+| 0023 | [Managed exceptions implementation: signed grants verified offline](0023-managed-exceptions-implementation.md) | Accepted |
 | 0026 | [Default validator policy](0026-default-validator-policy.md) | Accepted |
 | 0027 | [Deployment formats for MDM: MSI, native Linux packages, and silent enrollment](0027-deployment-formats.md) | Accepted |
 | 0028 | [Update channels: stable and beta rings, staged percentages, and health rollback](0028-update-channels.md) | Accepted |
