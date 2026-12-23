@@ -20,7 +20,7 @@ Default mode is `audit`. `block` denies the transfer so the destination holds no
 
 File-server screens stay a later, site-owned option. They are not the first implementation.
 
-Events use `event_type` `smb_channel` and `disposition` `detected`, `blocked`, `allowed_by_exception`, or `encrypted`. They carry no path, file name, share name, or content. Wazuh ids for those dispositions are 101144, 101145, 101146, and 101147. Ids 101130-101143 are not used by this channel.
+Events use `event_type` `smb_channel` and `disposition` `detected`, `blocked`, `allowed_by_exception`, or `encrypted`. They carry no path, file name, share name, or content. Wazuh ids for those dispositions are 102210, 102211, 102212, and 102213. Ids 101130-101143 are not used by this channel.
 
 ## Consequences
 
