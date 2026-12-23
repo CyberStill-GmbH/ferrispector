@@ -24,10 +24,10 @@ Wazuh ids reserved for this feature, and used only here:
 
 | Id | Event |
 |---|---|
-| 101148 | `allowed_by_exception` |
-| 101149 | `exception_expired` (also revoked) |
-| 101150 | `exception_bad_signature` (also missing pin, malformed, non-admin issuer) |
-| 101151 | `exception_wrong_scope` |
+| 102214 | `allowed_by_exception` |
+| 102215 | `exception_expired` (also revoked) |
+| 102216 | `exception_bad_signature` (also missing pin, malformed, non-admin issuer) |
+| 102217 | `exception_wrong_scope` |
 
 The PowerShell and Python agents, the package builders, and the control-plane console are unchanged. Channel hooks can call `decide()` when they are wired.
 

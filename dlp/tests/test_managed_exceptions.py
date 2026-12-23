@@ -88,7 +88,7 @@ class ManagedExceptionTests(unittest.TestCase):
         decision = decide(grant())
         self.assertEqual(decision["action"], "allow")
         self.assertEqual(decision["reason"], "ACCEPTED")
-        self.assertEqual(decision["wazuh_rule_id"], "101148")
+        self.assertEqual(decision["wazuh_rule_id"], "102214")
         event = mx.audit_event(decision, endpoint=DEVICE, channel=CHANNEL,
                                document_sha256=DOCUMENT, rule_id=RULE)
         self.assertEqual(event["event_type"], "allowed_by_exception")
@@ -100,7 +100,7 @@ class ManagedExceptionTests(unittest.TestCase):
         decision = decide(grant(), now=NOW + 300)
         self.assertEqual(decision["action"], "enforce")
         self.assertEqual(decision["reason"], "EXPIRED")
-        self.assertEqual(decision["wazuh_rule_id"], "101149")
+        self.assertEqual(decision["wazuh_rule_id"], "102215")
 
     def test_not_yet_valid_grant_fails_closed(self):
         decision = decide(grant(), now=NOW - 1)
@@ -113,7 +113,7 @@ class ManagedExceptionTests(unittest.TestCase):
         decision = decide(tampered)
         self.assertEqual(decision["action"], "enforce")
         self.assertEqual(decision["reason"], "BAD_SIGNATURE")
-        self.assertEqual(decision["wazuh_rule_id"], "101150")
+        self.assertEqual(decision["wazuh_rule_id"], "102216")
 
     def test_grant_signed_by_another_key_fails_closed(self):
         foreign = mx.issue_grant(
@@ -141,7 +141,7 @@ class ManagedExceptionTests(unittest.TestCase):
         decision = decide(grant(), device_id="endpoint-other")
         self.assertEqual(decision["action"], "enforce")
         self.assertEqual(decision["reason"], "WRONG_SCOPE")
-        self.assertEqual(decision["wazuh_rule_id"], "101151")
+        self.assertEqual(decision["wazuh_rule_id"], "102217")
 
     def test_wrong_document_fails_closed(self):
         decision = decide(grant(), document_sha256=OTHER_DOCUMENT)

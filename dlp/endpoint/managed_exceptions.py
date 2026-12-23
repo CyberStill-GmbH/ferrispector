@@ -278,31 +278,31 @@ def evaluate_grant(
     if grant is None:
         return decision
     if not isinstance(grant, Mapping) or not _shape_ok(grant):
-        decision.update({"reason": "MALFORMED", "event_type": "exception_bad_signature", "wazuh_rule_id": "101150"})
+        decision.update({"reason": "MALFORMED", "event_type": "exception_bad_signature", "wazuh_rule_id": "102216"})
         return decision
     decision["exception_id"] = grant["exception_id"]
     public = _hex_key(pinned_public_key or "")
     if public is None:
-        decision.update({"reason": "KEY_NOT_PINNED", "event_type": "exception_bad_signature", "wazuh_rule_id": "101150"})
+        decision.update({"reason": "KEY_NOT_PINNED", "event_type": "exception_bad_signature", "wazuh_rule_id": "102216"})
         return decision
     try:
         signature = bytes.fromhex(grant["signature"])
         payload = canonical_payload(grant)
     except (KeyError, TypeError, ValueError):
-        decision.update({"reason": "BAD_SIGNATURE", "event_type": "exception_bad_signature", "wazuh_rule_id": "101150"})
+        decision.update({"reason": "BAD_SIGNATURE", "event_type": "exception_bad_signature", "wazuh_rule_id": "102216"})
         return decision
     if not ed25519_verify(public, payload, signature):
-        decision.update({"reason": "BAD_SIGNATURE", "event_type": "exception_bad_signature", "wazuh_rule_id": "101150"})
+        decision.update({"reason": "BAD_SIGNATURE", "event_type": "exception_bad_signature", "wazuh_rule_id": "102216"})
         return decision
     # Tras una firma válida, el emisor tiene que ser el administrador de plataforma.
     if grant.get("issuer_role") != PLATFORM_ADMIN_ROLE:
-        decision.update({"reason": "ISSUER_NOT_PLATFORM_ADMIN", "event_type": "exception_bad_signature", "wazuh_rule_id": "101150"})
+        decision.update({"reason": "ISSUER_NOT_PLATFORM_ADMIN", "event_type": "exception_bad_signature", "wazuh_rule_id": "102216"})
         return decision
     if grant["revoked"]:
-        decision.update({"reason": "REVOKED", "event_type": "exception_expired", "wazuh_rule_id": "101149"})
+        decision.update({"reason": "REVOKED", "event_type": "exception_expired", "wazuh_rule_id": "102215"})
         return decision
     if clock < grant["not_before"] or clock >= grant["not_after"]:
-        decision.update({"reason": "EXPIRED", "event_type": "exception_expired", "wazuh_rule_id": "101149"})
+        decision.update({"reason": "EXPIRED", "event_type": "exception_expired", "wazuh_rule_id": "102215"})
         return decision
     document = document_sha256.lower() if isinstance(document_sha256, str) else None
     scope_ok = grant["device_id"] == device_id and grant["channel"] == channel
@@ -311,13 +311,13 @@ def evaluate_grant(
     if grant["rule_id"] is not None and grant["rule_id"] != rule_id:
         scope_ok = False
     if not scope_ok:
-        decision.update({"reason": "WRONG_SCOPE", "event_type": "exception_wrong_scope", "wazuh_rule_id": "101151"})
+        decision.update({"reason": "WRONG_SCOPE", "event_type": "exception_wrong_scope", "wazuh_rule_id": "102217"})
         return decision
     decision.update({
         "action": "allow",
         "reason": "ACCEPTED",
         "event_type": "allowed_by_exception",
-        "wazuh_rule_id": "101148",
+        "wazuh_rule_id": "102214",
     })
     return decision
 
