@@ -139,8 +139,11 @@ or content.**
 | `channel_block` | 102200 | Browser upload or paste denied (`disposition=blocked`) |
 | `channel_exception` | 102201 | Browser transfer allowed by a local exception |
 | `channel_encrypted` | 102202 | Browser channel recorded `disposition=encrypted` |
+| `channel_control` (`detected`) | 102203 | Linux pre-write hook saw a classified copy (audit) |
+| `channel_control` (`blocked`) | 102204 | Linux pre-write hook denied the open |
+| `channel_control` (`allowed_by_exception`) | 102205 | A time-bound exception allowed the copy |
 
-Rule IDs 101110-101139 and 102200-102249 are reserved for RabbitDLP; 101140-101199 belong to the Windows Sysmon rules in `b89-secops`. Browser detections in audit mode reuse `match` (101110 / 101111) and set `disposition=detected`.
+Rule IDs 101110-101139 and 102200-102249 are reserved for RabbitDLP; 101140-101199 belong to the Windows Sysmon rules in `b89-secops`. Browser detections in audit mode reuse `match` (101110 / 101111) and set `disposition=detected`. Linux pre-write encrypted copies still use `file_protection` (101126).
 
 ### Trust boundaries and security properties
 

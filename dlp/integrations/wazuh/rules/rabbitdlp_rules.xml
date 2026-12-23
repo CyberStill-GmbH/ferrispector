@@ -350,4 +350,42 @@
     <options>no_full_log</options>
     <group>b89_dlp,b89_endpoint,b89_dlp_browser,</group>
   </rule>
+  <!--
+    Canal Linux previo a la escritura (102203-102205). 101130 queda para la huella text-v1.
+    detected: el modo auditoría vio la copia. blocked: el gancho negó la apertura.
+    allowed_by_exception: una concesión vigente dejó pasar el archivo. Nunca rutas ni contenido.
+  -->
+  <rule id="102203" level="8">
+    <decoded_as>json</decoded_as>
+    <field name="integration">^b89_ferrispector$</field>
+    <field name="event_type">^channel_control$</field>
+    <field name="prevention_result">^detected$</field>
+    <description>B89 DLP: se detectó una copia sensible hacia $(protect_channel) en $(endpoint) (regla $(yara_rule_id)).</description>
+    <options>no_full_log</options>
+    <mitre>
+      <id>T1052.001</id>
+    </mitre>
+    <group>b89_dlp,b89_endpoint,b89_dlp_protection,</group>
+  </rule>
+  <rule id="102204" level="12">
+    <decoded_as>json</decoded_as>
+    <field name="integration">^b89_ferrispector$</field>
+    <field name="event_type">^channel_control$</field>
+    <field name="prevention_result">^blocked$</field>
+    <description>B89 DLP: se bloqueó una copia sensible hacia $(protect_channel) en $(endpoint) (regla $(yara_rule_id)).</description>
+    <options>no_full_log</options>
+    <mitre>
+      <id>T1052.001</id>
+    </mitre>
+    <group>b89_dlp,b89_endpoint,b89_dlp_protection,</group>
+  </rule>
+  <rule id="102205" level="6">
+    <decoded_as>json</decoded_as>
+    <field name="integration">^b89_ferrispector$</field>
+    <field name="event_type">^channel_control$</field>
+    <field name="prevention_result">^allowed_by_exception$</field>
+    <description>B89 DLP: una excepción vigente permitió una copia sensible hacia $(protect_channel) en $(endpoint).</description>
+    <options>no_full_log</options>
+    <group>b89_dlp,b89_endpoint,b89_dlp_protection,</group>
+  </rule>
 </group>

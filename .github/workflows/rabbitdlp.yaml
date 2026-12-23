@@ -201,3 +201,6 @@ jobs:
       - name: Encrypt what is copied to a removable drive
         working-directory: dlp/tests
         run: sudo RABBITDLP_PACKAGE="$RUNNER_TEMP/rabbitdlp" python3 -m unittest test_linux_egress_protection -v
+      - name: Linux pre-write permission events (loop removable drive)
+        working-directory: dlp/tests
+        run: sudo python3 -m unittest test_linux_prewrite -v
