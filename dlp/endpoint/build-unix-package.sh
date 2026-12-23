@@ -55,6 +55,7 @@ install -m 0755 "$ROOT/install-unix-endpoint.sh" "$STAGE/install-unix-endpoint.s
 install -m 0644 "$ROOT/package_contract.py" "$STAGE/package_contract.py"
 install -m 0755 "$ROOT/diagnose-unix-endpoint.py" "$STAGE/diagnose-unix-endpoint.py"
 install -m 0644 "$ROOT/update-unix-endpoint.py" "$STAGE/update-unix-endpoint.py"
+install -m 0755 "$ROOT/macos_prewrite.py" "$STAGE/macos_prewrite.py"
 [ -z "$PROTECT" ] || install -m 0755 "$PROTECT" "$STAGE/bin/rabbitdlp-protect"
 ENGINE_SHA="$(sha_file "$STAGE/bin/yr")"
 RULES_SHA="$(sha_file "$STAGE/policy/dlp-rules.yarc")"

@@ -44,9 +44,10 @@ An enterprise endpoint DLP is usually judged on six capabilities. RabbitDLP toda
 |---|---|---|---|---|
 | USB, Windows | Yes | Yes: encrypts the copy; or read-only / block via local policy | P1 (101126/101127) | Real agent in CI, no physical USB |
 | USB, Linux | Yes | Yes: encrypts the copy (fanotify close-write) | P1 | Loop-mounted removable disk in CI |
-| USB, macOS | Only watched folders | **No** | Finding | - |
+| USB, macOS | Yes, AUTH simulator and fallback scan | Deny only if Endpoint Security is entitled; otherwise encrypt fallback | 102206-102209 | Simulator in CI; live ES deny unproven |
 | Cloud sync folder, Windows (OneDrive, Dropbox client) | Yes, if configured as egress root | Yes: encrypts the copy | P1 | CI with a synthetic folder |
-| Cloud sync folder, macOS/Linux | Only watched folders | **No** | Finding | - |
+| Cloud sync folder, macOS | Yes, if configured as egress root | Same as USB macOS: deny needs ES entitlement | 102206-102209 | Simulator in CI |
+| Cloud sync folder, Linux | Only watched folders | **No** | Finding | - |
 | Outlook / Exchange Online mail | Yes, Exchange transport rules (credential patterns) | Yes in `Block` mode, server side | Mailbox report, **not** SOC queue | Simulated cmdlets only; never run in a tenant |
 | Outlook attachment on the endpoint (real time) | Yes, add-in + classification API | Yes in `block` mode on the harness mailbox double | `channel_decision` 101131-101134 | Harness only; never run in a real Outlook tenant |
 | Browser upload (WhatsApp Web, Telegram Web, Drive, Dropbox) | Yes, credential rules in the native host | Yes in `block` mode: the destination receives no bytes. Default mode is `audit`. Site-block policies (also WeTransfer, Mega) remain available. | Detected, blocked, allowed by exception, encrypted (102200-102202) | Decision, native messaging, and a local Chrome profile in `dlp/tests/test_browser_channel.py`. Force-install on a managed browser is still open. |

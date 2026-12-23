@@ -15,6 +15,7 @@ Status and limits: [docs/dlp/STATUS.md](../../docs/dlp/STATUS.md). Architecture:
 | `ferrispector.ps1` | Windows agent (scheduled task as `SYSTEM`) |
 | `ferrispector.py` | macOS/Linux agent (`launchd` / `systemd`) |
 | `linux_prewrite.py` | Linux pre-write hook: fanotify permission events and USBGuard (audit, block, off) |
+| `macos_prewrite.py`, `macos_es/` | macOS pre-write channel (Endpoint Security AUTH; default audit) |
 | `rabbitdlp-protect.ps1`, `rabbitdlp-device-control.ps1`, `rabbitdlp-quarantine.ps1` | Windows encryption, USB control and quarantine modules |
 | `install-*`, `update-*`, `remove-*`, `diagnose-*` | Lifecycle scripts per platform |
 | `package_contract.py`, `rabbitdlp-package-contract.ps1` | Package manifest contract enforced by every installer |
@@ -68,6 +69,15 @@ block to `ossec.conf` (backup in `ossec.conf.b89-backup`) so Wazuh reads
 
 Program and rules live in `/opt/b89/ferrispector`; configuration, credential, state and events
 in `/var/lib/b89/ferrispector`. Unix agents poll the approved folders every 30 seconds.
+
+### macOS pre-write channel
+
+`macos_prewrite.py` is the USB and egress-folder control. Default mode is `audit`.
+`block` denies an AUTH_COPYFILE or AUTH_CREATE when Endpoint Security can run;
+`off` disables the channel. Rollback restores the previous mode. Without Apple's
+Endpoint Security entitlement the process cannot deny: it records `detected` and,
+in `block`, falls back to encrypt-on-egress. Events never carry a path or content.
+A live deny on a signed system extension is not proven in this repository.
 
 ### Windows details
 

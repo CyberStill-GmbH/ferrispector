@@ -9,7 +9,7 @@ deploying.
 
 | Directory | Contents |
 |---|---|
-| [`endpoint/`](endpoint/README.md) | Windows (PowerShell) and macOS/Linux (Python) agents, installers, package builders, starter policy |
+| [`endpoint/`](endpoint/README.md) | Windows (PowerShell) and macOS/Linux (Python) agents, installers, package builders, starter policy, macOS pre-write channel |
 | [`protect/`](protect/) | `rabbitdlp-protect`, the Rust helper that extracts text from Office/PDF/ZIP and encrypts files with age |
 | [`agent/`](agent/) | `rabbitdlp-agent` skeleton: loads policy, scans with the Ferrispector library, emits redacted events. Script agents remain supported. |
 | [`tests/`](tests/) | Unit tests, detection corpus and promotion gate, Wazuh fixtures, end-to-end encryption tests |

@@ -89,7 +89,7 @@ WINDOWS_SCRIPTS = (
 OPTIONAL_WINDOWS_SCRIPTS = ("diagnose-windows-endpoint.ps1",)
 UNIX_FILES = ("README.md", "policy/README.md", "ferrispector.py", "linux_prewrite.py",
               "install-unix-endpoint.sh", "package_contract.py",
-              "diagnose-unix-endpoint.py", "update-unix-endpoint.py")
+              "diagnose-unix-endpoint.py", "update-unix-endpoint.py", "macos_prewrite.py")
 # Optional encryption module (protect/), built outside this script. RABBITDLP_PROTECT_DIR holds
 # <platform>/rabbitdlp-protect[.exe] for Windows and Linux; without it the packages detect but
 # cannot encrypt. macOS has no build yet.

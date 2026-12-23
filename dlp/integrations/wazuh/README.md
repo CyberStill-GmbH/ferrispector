@@ -8,6 +8,7 @@ content pipeline; the endpoint installer never touches the manager. Rule IDs 101
 reserved for RabbitDLP, together with 102200-102249 (101140-101199 belong to the Windows Sysmon
 rules in `b89-secops`). The event-to-rule table is in
 [ARCHITECTURE.md](../../../docs/dlp/ARCHITECTURE.md#event-schema).
+The macOS pre-write channel adds 102206-102209 (`macos_channel_control`).
 
 Check the rules against a real manager:
 

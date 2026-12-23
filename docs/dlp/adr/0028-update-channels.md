@@ -30,5 +30,5 @@ Until `b89-secops` serves a catalog that applies these rules, a field endpoint s
 
 - **Let each endpoint choose the newest package it can see.** Rejected. A beta build would leak onto the stable ring, and a staged percentage would not be enforceable.
 - **Roll back only by publishing a higher version number that contains the old bits.** Rejected. The updater already compares dotted versions, and a fake bump hides which package is actually installed.
-- **Add a new Wazuh id for channel rollback.** Rejected for this change. Rollback is a control-plane catalog action. A dedicated SOC event can be designed later inside a reserved range; this change does not take ids 101110-101159.
+- **Add a new Wazuh id for channel rollback.** Rejected for this change. Rollback is a control-plane catalog action. A dedicated SOC event can be designed later inside a reserved range; this change does not take any RabbitDLP id (101110-101139, 102200-102249).
 - **Edit the PowerShell and Python agents so they poll the ring themselves.** Rejected. Updates already run in a separate task and timer. The watch loop stays untouched.

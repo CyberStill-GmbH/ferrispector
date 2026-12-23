@@ -142,6 +142,7 @@ or content.**
 | `channel_control` (`detected`) | 102203 | Linux pre-write hook saw a classified copy (audit) |
 | `channel_control` (`blocked`) | 102204 | Linux pre-write hook denied the open |
 | `channel_control` (`allowed_by_exception`) | 102205 | A time-bound exception allowed the copy |
+| `macos_channel_control` | 102206 / 102207 / 102208 / 102209 | macOS USB or egress: detected, blocked, allowed by exception, encrypted |
 
 Rule IDs 101110-101139 and 102200-102249 are reserved for RabbitDLP; 101140-101199 belong to the Windows Sysmon rules in `b89-secops`. Browser detections in audit mode reuse `match` (101110 / 101111) and set `disposition=detected`. Linux pre-write encrypted copies still use `file_protection` (101126).
 
@@ -203,8 +204,10 @@ Key decisions behind the target:
    - Windows: a file-system minifilter (needs Microsoft attestation signing and an EV
      certificate) or, where licensed, Microsoft Purview Endpoint DLP with RabbitDLP consuming
      its alerts.
-   - macOS: an Endpoint Security system extension (`AUTH_OPEN`, `AUTH_RENAME`, `AUTH_CLONE`
-     events), which needs Apple's ES entitlement and notarization.
+   - macOS: an Endpoint Security system extension (`AUTH_OPEN`, `AUTH_CREATE`, `AUTH_COPYFILE`,
+     `AUTH_CLONE`, `AUTH_RENAME`, `AUTH_TRUNCATE`), which needs Apple's ES entitlement and
+     notarization. The control, modes, and simulator live in `dlp/endpoint/macos_prewrite.py`.
+     A live deny without that entitlement is not proven ([ADR 0020](adr/0020-macos-endpoint-security.md)).
    - Linux: fanotify permission events (`FAN_OPEN_PERM`) to deny opening classified files for
      egress, and USBGuard/udisks policy for removable media.
 3. **Channel agents where the file never touches a destination disk.** An Outlook add-in with
