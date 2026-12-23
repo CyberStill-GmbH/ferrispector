@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "RabbitDLP Browser Channel",
+  "version": "1.3.0",
+  "description": "Audit or block credential uploads and pastes on WhatsApp Web, Telegram Web, Drive, and Dropbox.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA5izFrwUZj1/OBupNf3HvgnPPMDWb6GL7B3DuLeD0NuoSGorfMHQPx2aGuatVADIvd5f0iW6lczuMVlZs9CXfD5QO9Id7cvQiBzL8FFjAlKhLFfD046tv34FcVLlNGcr0f0zZnxC/zd0KhT0lIq2iIDe57l0fet4bFiKHEeEeFncoeWQn5bOoVIIROCwRoulCQzaiCsK9Tk6xbzSyZ1NYNAXrpTHiyJUQZbPNuHeJ7KroawAM5fNImby1jRFyITgevwm+6tOQ9VLa94VgYm301eUzL2iercp1XEAskCdKt9vopcTDnwNYeEmkXX8qyz8EXyEP01paP+4UXltagMzn1QIDAQAB",
+  "permissions": ["nativeMessaging"],
+  "host_permissions": [
+    "https://web.whatsapp.com/*",
+    "https://web.telegram.org/*",
+    "https://drive.google.com/*",
+    "https://dropbox.com/*",
+    "https://www.dropbox.com/*",
+    "https://*.dropbox.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://web.whatsapp.com/*",
+        "https://web.telegram.org/*",
+        "https://drive.google.com/*",
+        "https://dropbox.com/*",
+        "https://www.dropbox.com/*",
+        "https://*.dropbox.com/*"
+      ],
+      "js": ["sites.js", "content.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ]
+}

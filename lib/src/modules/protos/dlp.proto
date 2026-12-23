@@ -7,6 +7,7 @@ option (yara.module_options) = {
   name : "dlp"
   root_message: "dlp.Dlp"
   cargo_feature: "dlp-module"
+  description: "Provides validators for data-loss prevention identifiers such as payment card numbers, Peru RUC, and AWS access key IDs."
 };
 
 message Dlp {
