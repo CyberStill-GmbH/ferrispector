@@ -25,7 +25,7 @@ Ship two optional adapters under `dlp/integrations/unmanaged/`:
 
 Default mode is `audit` per channel. `block` denies the ICAP upload with an encapsulated HTTP 403, or rejects the milter message. `off` skips classification. Rollback restores the previous mode of that channel, or `audit` when none was stored.
 
-Events use `event_type` `unmanaged_path` and `disposition` `detected` or `blocked`. They carry host, channel, rule id, SHA-256, size, mode, and time. They do not carry a path, file name, URL, sender, recipient, subject, or content. Wazuh ids are 101156 (ICAP detected), 101157 (ICAP blocked), 101158 (milter detected), and 101159 (milter blocked). No other ids are used.
+Events use `event_type` `unmanaged_path` and `disposition` `detected` or `blocked`. They carry host, channel, rule id, SHA-256, size, mode, and time. They do not carry a path, file name, URL, sender, recipient, subject, or content. Wazuh ids are 102222 (ICAP detected), 102223 (ICAP blocked), 102224 (milter detected), and 102225 (milter blocked). No other ids are used.
 
 Tests drive local simulators on `127.0.0.1`. They do not start Squid, c-icap, or Postfix, and they are not evidence of a production deployment.
 

@@ -33,10 +33,10 @@ FORBIDDEN_EVENT_KEYS = {
 
 # Identificadores Wazuh asignados a esta fase. No usar otros.
 WAZUH_IDS = {
-    ("icap", "detected"): "101156",
-    ("icap", "blocked"): "101157",
-    ("postfix_milter", "detected"): "101158",
-    ("postfix_milter", "blocked"): "101159",
+    ("icap", "detected"): "102222",
+    ("icap", "blocked"): "102223",
+    ("postfix_milter", "detected"): "102224",
+    ("postfix_milter", "blocked"): "102225",
 }
 
 

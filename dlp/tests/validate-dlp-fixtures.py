@@ -45,7 +45,7 @@ def classify(event: dict) -> str:
         return "101127" if matches("101127", event) else "101126"
     for rule_id in (
         "101113", "101115", "101117", "101119", "101121", "101122", "101128", "101129",
-        "101156", "101157", "101158", "101159",
+        "102222", "102223", "102224", "102225",
     ):
         if matches(rule_id, event):
             return rule_id

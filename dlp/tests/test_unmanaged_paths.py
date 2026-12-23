@@ -154,7 +154,7 @@ class IcapSimulatorTests(unittest.TestCase):
         self.assertEqual(len(events), 1)
         self.assertEqual(events[0]["disposition"], "detected")
         self.assertEqual(events[0]["channel"], "icap")
-        self.assertEqual(gateway.wazuh_id_for(events[0]), "101156")
+        self.assertEqual(gateway.wazuh_id_for(events[0]), "102222")
         assert_private(self, events, self.events.read_text(encoding="utf-8"))
 
     def test_block_denies_synthetic_upload(self):
@@ -166,7 +166,7 @@ class IcapSimulatorTests(unittest.TestCase):
         self.assertNotIn(SECRET_BODY, response)
         events = load_events(self.events)
         self.assertEqual(events[0]["disposition"], "blocked")
-        self.assertEqual(gateway.wazuh_id_for(events[0]), "101157")
+        self.assertEqual(gateway.wazuh_id_for(events[0]), "102223")
         assert_private(self, events, self.events.read_text(encoding="utf-8"))
 
     def test_clean_upload_is_allowed_without_event(self):
@@ -232,7 +232,7 @@ class MilterSimulatorTests(unittest.TestCase):
         events = load_events(self.events)
         self.assertEqual(events[0]["disposition"], "detected")
         self.assertEqual(events[0]["channel"], "postfix_milter")
-        self.assertEqual(gateway.wazuh_id_for(events[0]), "101158")
+        self.assertEqual(gateway.wazuh_id_for(events[0]), "102224")
         assert_private(self, events, self.events.read_text(encoding="utf-8"))
 
     def test_block_rejects_synthetic_message(self):
@@ -242,7 +242,7 @@ class MilterSimulatorTests(unittest.TestCase):
         self.assertEqual(reply, postfix_milter.RSP_REJECT)
         events = load_events(self.events)
         self.assertEqual(events[0]["disposition"], "blocked")
-        self.assertEqual(gateway.wazuh_id_for(events[0]), "101159")
+        self.assertEqual(gateway.wazuh_id_for(events[0]), "102225")
         blob = self.events.read_text(encoding="utf-8")
         self.assertNotIn(SYNTHETIC_TOKEN, blob)
         assert_private(self, events, blob)
