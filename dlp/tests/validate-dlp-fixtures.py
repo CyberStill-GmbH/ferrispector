@@ -55,6 +55,14 @@ def classify(event: dict) -> str:
     ):
         if matches(rule_id, event):
             return rule_id
+    if matches("102218", event):
+        return "102218"
+    if matches("102219", event):
+        return "102219"
+    if matches("102220", event):
+        return "102220"
+    if matches("102221", event):
+        return "102221"
     return "-"
 
 

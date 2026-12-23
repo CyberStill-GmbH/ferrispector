@@ -526,4 +526,45 @@
     <options>no_full_log</options>
     <group>b89_dlp,b89_endpoint,b89_dlp_exception,</group>
   </rule>
+  <!--
+    Custodia de claves (102218-102221). El registro no lleva la identidad ni las partes.
+    102218: recuperación con dos custodios. 102219: recuperación denegada.
+    102220: rotación en solape. 102221: solape cerrado.
+  -->
+  <rule id="102218" level="8">
+    <decoded_as>json</decoded_as>
+    <field name="integration">^b89_ferrispector$</field>
+    <field name="event_type">^key_recovery$</field>
+    <field name="recovery_status">^opened$</field>
+    <description>B89 DLP: se recuperó un archivo .rabbit con control dual (generación $(generation)).</description>
+    <options>no_full_log</options>
+    <group>b89_dlp,b89_dlp_keys,</group>
+  </rule>
+  <rule id="102219" level="10">
+    <decoded_as>json</decoded_as>
+    <field name="integration">^b89_ferrispector$</field>
+    <field name="event_type">^key_recovery$</field>
+    <field name="recovery_status">^denied$</field>
+    <description>B89 DLP: se denegó la recuperación de un archivo .rabbit ($(reason)).</description>
+    <options>no_full_log</options>
+    <group>b89_dlp,b89_dlp_keys,</group>
+  </rule>
+  <rule id="102220" level="8">
+    <decoded_as>json</decoded_as>
+    <field name="integration">^b89_ferrispector$</field>
+    <field name="event_type">^key_rotation$</field>
+    <field name="rotation_status">^overlap$</field>
+    <description>B89 DLP: rotación de la identidad age en solape (generación $(generation)).</description>
+    <options>no_full_log</options>
+    <group>b89_dlp,b89_dlp_keys,</group>
+  </rule>
+  <rule id="102221" level="6">
+    <decoded_as>json</decoded_as>
+    <field name="integration">^b89_ferrispector$</field>
+    <field name="event_type">^key_rotation$</field>
+    <field name="rotation_status">^completed$</field>
+    <description>B89 DLP: se cerró el solape de rotación de la identidad age (generación $(generation)).</description>
+    <options>no_full_log</options>
+    <group>b89_dlp,b89_dlp_keys,</group>
+  </rule>
 </group>

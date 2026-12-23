@@ -46,3 +46,7 @@
 {"integration":"b89_ferrispector","event_type":"exception_expired","endpoint":"PC-FIN-01","exception_id":"exc-001","exception_reason":"EXPIRED","protect_channel":"usb","action_code":"ENFORCE"}
 {"integration":"b89_ferrispector","event_type":"exception_bad_signature","endpoint":"PC-FIN-01","exception_id":"exc-001","exception_reason":"BAD_SIGNATURE","protect_channel":"usb","action_code":"ENFORCE"}
 {"integration":"b89_ferrispector","event_type":"exception_wrong_scope","endpoint":"PC-FIN-01","exception_id":"exc-001","exception_reason":"WRONG_SCOPE","protect_channel":"smb","action_code":"ENFORCE"}
+{"integration":"b89_ferrispector","event_type":"key_recovery","recovery_status":"opened","custodians":2,"generation":1,"file_sha256":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}
+{"integration":"b89_ferrispector","event_type":"key_recovery","recovery_status":"denied","custodians":1,"reason":"DUAL_CONTROL_REQUIRED"}
+{"integration":"b89_ferrispector","event_type":"key_rotation","rotation_status":"overlap","generation":2,"recipient_count":2}
+{"integration":"b89_ferrispector","event_type":"key_rotation","rotation_status":"completed","generation":2,"recipient_count":1}
