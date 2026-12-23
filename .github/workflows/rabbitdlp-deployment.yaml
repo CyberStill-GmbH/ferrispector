@@ -1,0 +1,97 @@
+name: RabbitDLP deployment formats
+
+# Phase 4 packaging: MSI (WiX), deb/rpm repository metadata, silent MDM install,
+# and the Jamf configuration-profile template. This workflow does not publish a
+# release and does not sign artifacts. PR #12 owns rabbitdlp-release.yaml.
+
+on:
+  pull_request:
+    paths:
+      - 'dlp/endpoint/deployment/**'
+      - 'dlp/tests/test_deployment_formats.py'
+      - 'docs/dlp/adr/0027-deployment-formats.md'
+      - '.github/workflows/rabbitdlp-deployment.yaml'
+  push:
+    branches: [main, 'rabbitdlp/**', 'cursor/**']
+    paths:
+      - 'dlp/endpoint/deployment/**'
+      - 'dlp/tests/test_deployment_formats.py'
+      - 'docs/dlp/adr/0027-deployment-formats.md'
+      - '.github/workflows/rabbitdlp-deployment.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rabbitdlp-deployment-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux-packaging:
+    name: deb, rpm metadata, silent install
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.12'
+      - name: Install native package tools
+        run: sudo apt-get update && sudo apt-get install -y dpkg-dev rpm
+      - name: Packaging tests
+        run: python -m unittest dlp.tests.test_deployment_formats -v
+      - name: MSI builder fails clearly without WiX
+        run: |
+          set -euo pipefail
+          if command -v wix >/dev/null 2>&1; then
+            echo "WiX is present on this Linux runner; the Windows job builds the MSI."
+            exit 0
+          fi
+          printf 'payload' > "$RUNNER_TEMP/payload.zip"
+          if python dlp/endpoint/deployment/build_msi.py --package "$RUNNER_TEMP/payload.zip" --output "$RUNNER_TEMP/RabbitDLP.msi"; then
+            echo "MSI builder succeeded without WiX; refusing a fake MSI." >&2
+            exit 1
+          fi
+          test ! -f "$RUNNER_TEMP/RabbitDLP.msi"
+          python dlp/endpoint/deployment/build_msi.py --package "$RUNNER_TEMP/payload.zip" --output "$RUNNER_TEMP/RabbitDLP.msi" 2>"$RUNNER_TEMP/msi-error.txt" || true
+          grep -q 'WiX is required' "$RUNNER_TEMP/msi-error.txt"
+          grep -q 'will not write a substitute MSI' "$RUNNER_TEMP/msi-error.txt"
+
+  windows-msi:
+    name: MSI with WiX
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.12'
+      - name: Install WiX
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
+          wix --version
+      - name: Build MSI
+        shell: pwsh
+        run: |
+          $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
+          $zip = Join-Path $env:RUNNER_TEMP 'payload.zip'
+          python -c "import zipfile, pathlib; p=pathlib.Path(r'$zip'); z=zipfile.ZipFile(p,'w'); z.writestr('manifest.json','{}\n'); z.close()"
+          python dlp/endpoint/deployment/build_msi.py --package $zip --output (Join-Path $env:RUNNER_TEMP 'RabbitDLP.msi')
+          $bytes = [IO.File]::ReadAllBytes((Join-Path $env:RUNNER_TEMP 'RabbitDLP.msi'))
+          if ($bytes[0] -ne 0xD0 -or $bytes[1] -ne 0xCF) { throw 'WiX did not produce an MSI compound file.' }
+      - name: Silent install dry-run hides the token
+        shell: pwsh
+        run: |
+          $tokenFile = Join-Path $env:RUNNER_TEMP 'enrollment.token'
+          Set-Content -LiteralPath $tokenFile -Value 'mdm-enrollment-token-do-not-log-7f3a' -NoNewline
+          $output = & pwsh -NoProfile -File dlp/endpoint/deployment/silent-install-windows.ps1 -DryRun -TokenFile $tokenFile -ControlPlaneUrl 'https://console.example.test' -WatchRoot $env:RUNNER_TEMP
+          $text = ($output | Out-String)
+          if ($text -match 'mdm-enrollment-token-do-not-log-7f3a') { throw 'silent install logged the enrollment token' }
+          if ($text -notmatch 'token_source=file') { throw 'silent install did not read the token file' }

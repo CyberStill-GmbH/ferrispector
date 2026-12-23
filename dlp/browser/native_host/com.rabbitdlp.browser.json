@@ -1,0 +1,9 @@
+{
+  "name": "com.rabbitdlp.browser",
+  "description": "RabbitDLP browser channel native host",
+  "path": "REPLACE_WITH_ABSOLUTE_HOST_PATH",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://fafdekccakbdpcalmcnppjpfaaocaeab/"
+  ]
+}
