@@ -140,7 +140,7 @@ Events are JSON lines with `integration` = `b89_ferrispector`. Shipped rule ids 
 
 | ID | Requirement | Priority | Status | Verification | Phase |
 |---|---|---|---|---|---|
-| FR-INT-001 | This repository shall ship Wazuh rules for `integration` = `b89_ferrispector` using only ids 101110-101133, inside the reserved range 101110-101139. | Must | Implemented | `dlp/integrations/wazuh/rules/rabbitdlp_rules.xml`, `dlp/tests/validate-dlp-fixtures.py`, `dlp/tests/check-logtest.py` | 0 |
+| FR-INT-001 | This repository shall ship Wazuh rules for `integration` = `b89_ferrispector` using only ids 101110-102205, inside the reserved range 101110-101139. | Must | Implemented | `dlp/integrations/wazuh/rules/rabbitdlp_rules.xml`, `dlp/tests/validate-dlp-fixtures.py`, `dlp/tests/check-logtest.py` | 0 |
 | FR-INT-002 | Wazuh agent groups `dlp-windows`, `dlp-linux`, and `dlp-macos` shall label the platform and shall not add a second log source. | Should | Partial | `dlp/integrations/wazuh/README.md`, `dlp/integrations/wazuh/agent-groups` | 0 |
 | FR-INT-003 | The Exchange script shall create, audit, block, list, and remove only its own transport rules, and its offline test shall use simulated cmdlets. | Must | Implemented | `dlp/integrations/m365-exchange/test-exchange-dlp-rules.ps1`, `dlp/integrations/m365-exchange/set-exchange-dlp-rules.ps1` | 0 |
 | FR-INT-004 | The browser script shall apply and remove site blocks only in the policies it owns, and its test shall use a temporary registry branch. | Must | Implemented | `dlp/integrations/windows-egress-channels/test-browser-egress-block.ps1` | 0 |

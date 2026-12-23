@@ -12,7 +12,7 @@ deploying.
 | [`endpoint/`](endpoint/README.md) | Windows (PowerShell) and macOS/Linux (Python) agents, installers, package builders, starter policy |
 | [`protect/`](protect/) | `rabbitdlp-protect`, the Rust helper that extracts text from Office/PDF/ZIP and encrypts files with age |
 | [`tests/`](tests/) | Unit tests, detection corpus and promotion gate, Wazuh fixtures, end-to-end encryption tests |
-| [`integrations/wazuh/`](integrations/wazuh/README.md) | Wazuh rules 101110-101133 and agent groups |
+| [`integrations/wazuh/`](integrations/wazuh/README.md) | Wazuh rules 101110-102205 and agent groups |
 | [`integrations/m365-exchange/`](integrations/m365-exchange/README.md) | Exchange Online transport rules for credentials in mail |
 | [`integrations/windows-egress-channels/`](integrations/windows-egress-channels/README.md) | Browser site-block policies |
 

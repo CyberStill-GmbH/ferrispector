@@ -207,11 +207,11 @@
     <group>b89_dlp,b89_endpoint,b89_dlp_protection,</group>
   </rule>
   <!--
-    Canal Linux previo a la escritura (101131-101133). 101130 queda para la huella text-v1.
+    Canal Linux previo a la escritura (102203-102205). 101130 queda para la huella text-v1.
     detected: el modo auditoría vio la copia. blocked: el gancho negó la apertura.
     allowed_by_exception: una concesión vigente dejó pasar el archivo. Nunca rutas ni contenido.
   -->
-  <rule id="101131" level="8">
+  <rule id="102203" level="8">
     <decoded_as>json</decoded_as>
     <field name="integration">^b89_ferrispector$</field>
     <field name="event_type">^channel_control$</field>
@@ -223,7 +223,7 @@
     </mitre>
     <group>b89_dlp,b89_endpoint,b89_dlp_protection,</group>
   </rule>
-  <rule id="101132" level="12">
+  <rule id="102204" level="12">
     <decoded_as>json</decoded_as>
     <field name="integration">^b89_ferrispector$</field>
     <field name="event_type">^channel_control$</field>
@@ -235,7 +235,7 @@
     </mitre>
     <group>b89_dlp,b89_endpoint,b89_dlp_protection,</group>
   </rule>
-  <rule id="101133" level="6">
+  <rule id="102205" level="6">
     <decoded_as>json</decoded_as>
     <field name="integration">^b89_ferrispector$</field>
     <field name="event_type">^channel_control$</field>
