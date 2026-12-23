@@ -28,6 +28,7 @@ Records for RabbitDLP.
 | 0022 | [SMB shares: user-session helper that sees mapped drives](0022-smb-user-session-helper.md) | Proposed |
 | 0023 | [Managed exceptions implementation: signed grants verified offline](0023-managed-exceptions-implementation.md) | Accepted |
 | 0024 | [Age key rotation with dual-control recovery](0024-age-key-rotation.md) | Accepted |
+| 0025 | [Optional coverage for unmanaged paths with ICAP and a Postfix milter](0025-unmanaged-path-coverage.md) | Proposed |
 | 0026 | [Default validator policy](0026-default-validator-policy.md) | Accepted |
 | 0027 | [Deployment formats for MDM: MSI, native Linux packages, and silent enrollment](0027-deployment-formats.md) | Accepted |
 | 0028 | [Update channels: stable and beta rings, staged percentages, and health rollback](0028-update-channels.md) | Accepted |
