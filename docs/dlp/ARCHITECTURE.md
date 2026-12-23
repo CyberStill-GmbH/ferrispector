@@ -121,9 +121,9 @@ or content.**
 | `file_protection` | 101126, failed 101127 | File encrypted on egress / left unencrypted |
 | `protection_unavailable` | 101128 | Encryption enabled but not working |
 | `egress_unreadable` | 101129 | Password-protected or RAR/7z file left |
-| `channel_block` | 101131 | Browser upload or paste denied (`disposition=blocked`) |
-| `channel_exception` | 101132 | Browser transfer allowed by a local exception |
-| `channel_encrypted` | 101133 | Browser channel recorded `disposition=encrypted` |
+| `channel_block` | 102200 | Browser upload or paste denied (`disposition=blocked`) |
+| `channel_exception` | 102201 | Browser transfer allowed by a local exception |
+| `channel_encrypted` | 102202 | Browser channel recorded `disposition=encrypted` |
 
 Rule IDs 101110-101139 are reserved for RabbitDLP. Browser detections in audit mode reuse `match` (101110 / 101111) and set `disposition=detected`.
 

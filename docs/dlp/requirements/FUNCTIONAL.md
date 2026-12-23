@@ -86,12 +86,12 @@ The Windows protection test recovers a file with the identity kept outside the a
 
 ## FR-EVT telemetry and events
 
-Events are JSON lines with `integration` = `b89_ferrispector`. Shipped rule ids are 101110-101129 and 101131-101133. Id 101130 is reserved for the text-v1 fingerprint work. Ids 101134-101139 stay unused. The map is in [ARCHITECTURE.md](../ARCHITECTURE.md).
+Events are JSON lines with `integration` = `b89_ferrispector`. Shipped rule ids are 101110-101129 and 102200-102202. Id 101130 is reserved for the text-v1 fingerprint work. Ids 101134-101139 stay unused. The map is in [ARCHITECTURE.md](../ARCHITECTURE.md).
 
 | ID | Requirement | Priority | Status | Verification | Phase |
 |---|---|---|---|---|---|
 | FR-EVT-001 | An event shall carry host, rule id, SHA-256, extension, size, time, and policy hash as applicable, and shall not carry a path, file name, or file content. | Must | Implemented | `dlp/tests/test_ferrispector_telemetry.py`, `dlp/tests/test-ferrispector-telemetry.ps1`, `dlp/tests/test-ferrispector-protection.ps1` | 0 |
-| FR-EVT-002 | Each shipped event type shall be classified by the Wazuh rule in the event table (101110-101129 and 101131-101133), including frequency rules 101114, 101116, 101118, and 101120. | Must | Implemented | `dlp/tests/validate-dlp-fixtures.py`, `dlp/tests/check-logtest.py`, `dlp/integrations/wazuh/rules/rabbitdlp_rules.xml` | 0 |
+| FR-EVT-002 | Each shipped event type shall be classified by the Wazuh rule in the event table (101110-101129 and 102200-102202), including frequency rules 101114, 101116, 101118, and 101120. | Must | Implemented | `dlp/tests/validate-dlp-fixtures.py`, `dlp/tests/check-logtest.py`, `dlp/integrations/wazuh/rules/rabbitdlp_rules.xml` | 0 |
 | FR-EVT-003 | Each scan cycle shall be able to emit `scan_summary` with counters and coverage, without paths, and periodic summaries shall be throttled by the configured interval. | Must | Implemented | `dlp/tests/test_ferrispector_telemetry.py` | 0 |
 | FR-EVT-004 | The agent shall rotate `events.jsonl` and shall report storage health without deleting quarantine objects to free space. | Must | Implemented | `dlp/tests/test_ferrispector_telemetry.py` | 0 |
 | FR-EVT-005 | Local diagnostics shall record a code, an exception type, and an HTTP status, and shall not record the exception message. | Must | Partial | `dlp/endpoint/ferrispector.py`, `dlp/endpoint/ferrispector.ps1` | 0 |
@@ -140,7 +140,7 @@ Events are JSON lines with `integration` = `b89_ferrispector`. Shipped rule ids 
 
 | ID | Requirement | Priority | Status | Verification | Phase |
 |---|---|---|---|---|---|
-| FR-INT-001 | This repository shall ship Wazuh rules for `integration` = `b89_ferrispector` using only ids 101110-101129 and 101131-101133, inside the reserved range 101110-101139. | Must | Implemented | `dlp/integrations/wazuh/rules/rabbitdlp_rules.xml`, `dlp/tests/validate-dlp-fixtures.py`, `dlp/tests/check-logtest.py` | 0 |
+| FR-INT-001 | This repository shall ship Wazuh rules for `integration` = `b89_ferrispector` using only ids 101110-101129 and 102200-102202, inside the reserved range 101110-101139. | Must | Implemented | `dlp/integrations/wazuh/rules/rabbitdlp_rules.xml`, `dlp/tests/validate-dlp-fixtures.py`, `dlp/tests/check-logtest.py` | 0 |
 | FR-INT-002 | Wazuh agent groups `dlp-windows`, `dlp-linux`, and `dlp-macos` shall label the platform and shall not add a second log source. | Should | Partial | `dlp/integrations/wazuh/README.md`, `dlp/integrations/wazuh/agent-groups` | 0 |
 | FR-INT-003 | The Exchange script shall create, audit, block, list, and remove only its own transport rules, and its offline test shall use simulated cmdlets. | Must | Implemented | `dlp/integrations/m365-exchange/test-exchange-dlp-rules.ps1`, `dlp/integrations/m365-exchange/set-exchange-dlp-rules.ps1` | 0 |
 | FR-INT-004 | The browser script shall apply and remove site blocks only in the policies it owns, and its test shall use a temporary registry branch. | Must | Implemented | `dlp/integrations/windows-egress-channels/test-browser-egress-block.ps1` | 0 |

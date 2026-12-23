@@ -207,11 +207,11 @@
     <group>b89_dlp,b89_endpoint,b89_dlp_protection,</group>
   </rule>
   <!--
-    Canal del navegador (101131-101133). 101130 queda libre para la huella text-v1.
+    Canal del navegador (102200-102202). 101130 queda libre para la huella text-v1.
     El host nativo escribe disposition detected|blocked|allowed_by_exception|encrypted.
     Nunca ruta, nombre de archivo, URL ni contenido. detected reutiliza match / 101110.
   -->
-  <rule id="101131" level="10">
+  <rule id="102200" level="10">
     <decoded_as>json</decoded_as>
     <field name="integration">^b89_ferrispector$</field>
     <field name="event_type">^channel_block$</field>
@@ -223,7 +223,7 @@
     </mitre>
     <group>b89_dlp,b89_endpoint,b89_dlp_browser,</group>
   </rule>
-  <rule id="101132" level="6">
+  <rule id="102201" level="6">
     <decoded_as>json</decoded_as>
     <field name="integration">^b89_ferrispector$</field>
     <field name="event_type">^channel_exception$</field>
@@ -232,7 +232,7 @@
     <options>no_full_log</options>
     <group>b89_dlp,b89_endpoint,b89_dlp_browser,</group>
   </rule>
-  <rule id="101133" level="8">
+  <rule id="102202" level="8">
     <decoded_as>json</decoded_as>
     <field name="integration">^b89_ferrispector$</field>
     <field name="event_type">^channel_encrypted$</field>

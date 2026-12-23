@@ -33,9 +33,9 @@ SHA-256, extension, size, time, `site_class`, `browser_action`, and
 | Disposition | `event_type` | Wazuh |
 |---|---|---|
 | detected | `match` | 101110 / 101111 |
-| blocked | `channel_block` | 101131 |
-| allowed by exception | `channel_exception` | 101132 |
-| encrypted | `channel_encrypted` | 101133 |
+| blocked | `channel_block` | 102200 |
+| allowed by exception | `channel_exception` | 102201 |
+| encrypted | `channel_encrypted` | 102202 |
 
 Rule 101130 is left free for the text-fingerprint work on another branch.
 
