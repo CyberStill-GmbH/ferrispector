@@ -207,11 +207,11 @@
     <group>b89_dlp,b89_endpoint,b89_dlp_protection,</group>
   </rule>
   <!--
-    Custodia de claves (101152-101155). El registro no lleva la identidad ni las partes.
-    101152: recuperación con dos custodios. 101153: recuperación denegada.
-    101154: rotación en solape. 101155: solape cerrado.
+    Custodia de claves (102218-102221). El registro no lleva la identidad ni las partes.
+    102218: recuperación con dos custodios. 102219: recuperación denegada.
+    102220: rotación en solape. 102221: solape cerrado.
   -->
-  <rule id="101152" level="8">
+  <rule id="102218" level="8">
     <decoded_as>json</decoded_as>
     <field name="integration">^b89_ferrispector$</field>
     <field name="event_type">^key_recovery$</field>
@@ -220,7 +220,7 @@
     <options>no_full_log</options>
     <group>b89_dlp,b89_dlp_keys,</group>
   </rule>
-  <rule id="101153" level="10">
+  <rule id="102219" level="10">
     <decoded_as>json</decoded_as>
     <field name="integration">^b89_ferrispector$</field>
     <field name="event_type">^key_recovery$</field>
@@ -229,7 +229,7 @@
     <options>no_full_log</options>
     <group>b89_dlp,b89_dlp_keys,</group>
   </rule>
-  <rule id="101154" level="8">
+  <rule id="102220" level="8">
     <decoded_as>json</decoded_as>
     <field name="integration">^b89_ferrispector$</field>
     <field name="event_type">^key_rotation$</field>
@@ -238,7 +238,7 @@
     <options>no_full_log</options>
     <group>b89_dlp,b89_dlp_keys,</group>
   </rule>
-  <rule id="101155" level="6">
+  <rule id="102221" level="6">
     <decoded_as>json</decoded_as>
     <field name="integration">^b89_ferrispector$</field>
     <field name="event_type">^key_rotation$</field>

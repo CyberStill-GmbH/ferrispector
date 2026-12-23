@@ -23,7 +23,7 @@ A real ceremony stores each custodian share in OpenBao or Vault. That ceremony n
 - `rotate` requires both current shares, writes the next generation as two new shares, and sets phase `overlap`. Old `.rabbit` files still open with the previous shares. New overlap files open with the previous shares or the current shares.
 - `finish-rotation` requires both current shares and drops the previous recipient from `encrypt_recipients`. Previous shares stay necessary until every pre-rotation `.rabbit` file has been recovered or rewrapped.
 - `recover` decrypts only when both shares of a generation are present. One share returns `DUAL_CONTROL_REQUIRED` and writes no plaintext. During overlap, `--prev-share-a` and `--prev-share-b` supply the previous generation so an old file still opens.
-- Recovery and rotation append JSON lines when `--audit` is set. Events carry `integration` `b89_ferrispector`, a status, a generation, and a ciphertext SHA-256. They do not carry a path, an identity, or a share. Wazuh ids 101152-101155 classify opened recovery, denied recovery, overlap, and completed rotation.
+- Recovery and rotation append JSON lines when `--audit` is set. Events carry `integration` `b89_ferrispector`, a status, a generation, and a ciphertext SHA-256. They do not carry a path, an identity, or a share. Wazuh ids 102218-102221 classify opened recovery, denied recovery, overlap, and completed rotation.
 
 Share files, the state file, stdout, and the audit log are checked so they do not contain `AGE-SECRET-KEY`. The state file holds public recipients only.
 
@@ -33,7 +33,7 @@ The endpoint agents still pass one pinned recipient. Until a later agent change 
 
 Losing both shares of a generation loses that generation. One stolen share is not enough to open a `.rabbit` file. After `finish-rotation`, a file encrypted only to the retired recipient still needs the retired shares. The pilot `open --identity` command remains, so a single identity file can still decrypt; dual control applies to `recover`. Vault storage, two named human custodians, and a witnessed recovery of a production `.rabbit` file are still outstanding. Recipient-pin rotation on the endpoint is still outstanding.
 
-Wazuh rule ids 101152-101155 are added in `dlp/integrations/wazuh/rules/rabbitdlp_rules.xml`. [ADR 0007](0007-wazuh-event-transport.md) is unchanged.
+Wazuh rule ids 102218-102221 are added in `dlp/integrations/wazuh/rules/rabbitdlp_rules.xml`. [ADR 0007](0007-wazuh-event-transport.md) is unchanged.
 
 ## Alternatives considered
 
