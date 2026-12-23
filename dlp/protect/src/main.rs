@@ -7,9 +7,10 @@
 //!
 //! La salida es una línea JSON con códigos y hashes; nunca rutas, nombres ni contenido.
 //!
-//! `fingerprint` calcula la huella text-v1 de un PDF o DOCX. El agente todavía no la pide.
-//! `edm-match`, `shingle`, `shingle-compare` y `ocr` son los detectores de ADR 0017-0019.
-//! El agente no los llama. OCR no tiene motor.
+//! `fingerprint` calcula la huella text-v1 de un PDF o DOCX. El agente la pide
+//! cuando la política trae un catálogo `fingerprintsTextV1`.
+//! `edm-match`, `shingle`, `shingle-compare` y `ocr` son los detectores de ADR 0017-0019 y 0046.
+//! El agente no los llama. OCR sigue apagado salvo `--enable`.
 //!
 //! `ceremony`, `rotate`, `finish-rotation` y `recover` son la custodia dual: dos partes, solape
 //! de destinatarios y un registro sin material privado. `open --identity` sigue para el piloto.
@@ -42,7 +43,7 @@ rabbitdlp-protect fingerprint --in ARCHIVO
 rabbitdlp-protect edm-match --in ARCHIVO --catalog CATALOGO
 rabbitdlp-protect shingle --in ARCHIVO
 rabbitdlp-protect shingle-compare --in ARCHIVO --catalog FIRMA --enable
-rabbitdlp-protect ocr --in ARCHIVO [--enable]
+rabbitdlp-protect ocr --in ARCHIVO [--enable] [--rules REGLAS] [--engine YR]
 rabbitdlp-protect ceremony --share-a PARTE_A --share-b PARTE_B --state ESTADO [--audit REGISTRO]
 rabbitdlp-protect rotate --share-a PARTE_A --share-b PARTE_B --new-share-a NUEVA_A --new-share-b NUEVA_B --state ESTADO [--audit REGISTRO]
 rabbitdlp-protect finish-rotation --share-a PARTE_A --share-b PARTE_B --state ESTADO [--audit REGISTRO]
@@ -57,6 +58,8 @@ struct Args {
     recipients: Vec<String>,
     expected: Option<String>,
     catalog: Option<PathBuf>,
+    rules: Option<PathBuf>,
+    engine: Option<PathBuf>,
     wipe: bool,
     enable: bool,
     share_a: Option<PathBuf>,
@@ -91,6 +94,8 @@ fn parse(mut raw: impl Iterator<Item = OsString>) -> Result<Args, Failure> {
             Some("--recipient") => args.recipients.push(text(value)?),
             Some("--expect-sha256") => args.expected = Some(text(value)?),
             Some("--catalog") => args.catalog = Some(value.into()),
+            Some("--rules") => args.rules = Some(value.into()),
+            Some("--engine") => args.engine = Some(value.into()),
             Some("--share-a") => args.share_a = Some(value.into()),
             Some("--share-b") => args.share_b = Some(value.into()),
             Some("--new-share-a") => args.new_share_a = Some(value.into()),
@@ -132,6 +137,24 @@ fn reject_foreign(
         || args.expected.is_some()
         || (!catalog && args.catalog.is_some())
         || (!enable && args.enable)
+        || args.rules.is_some()
+        || args.engine.is_some()
+        || extra_custody_flags(args)
+    {
+        return Err(Failure("USAGE"));
+    }
+    Ok(())
+}
+
+fn reject_ocr(args: &Args) -> Result<(), Failure> {
+    if args.wipe
+        || args.output.is_some()
+        || args.identity.is_some()
+        || !args.recipients.is_empty()
+        || args.expected.is_some()
+        || args.catalog.is_some()
+        || (!args.enable && (args.rules.is_some() || args.engine.is_some()))
+        || (args.enable && args.rules.is_none())
         || extra_custody_flags(args)
     {
         return Err(Failure("USAGE"));
@@ -220,6 +243,8 @@ fn run() -> Result<Value, Failure> {
                 || !args.recipients.is_empty()
                 || args.expected.is_some()
                 || args.catalog.is_some()
+                || args.rules.is_some()
+                || args.engine.is_some()
                 || extra_custody_flags(&args)
             {
                 return Err(Failure("USAGE"));
@@ -247,9 +272,13 @@ fn run() -> Result<Value, Failure> {
             )
         }
         Some("ocr") => {
-            reject_foreign(&args, false, true)?;
-            ocr::recognize(&need(args.input)?, args.enable)?;
-            Err(Failure("ocr_unavailable"))
+            reject_ocr(&args)?;
+            ocr::recognize(
+                &need(args.input)?,
+                args.enable,
+                args.rules.as_deref(),
+                args.engine.as_deref(),
+            )
         }
         Some("ceremony") => {
             let done = keys::ceremony(

@@ -20,6 +20,7 @@ Diagrams are in [architecture/C4.md](architecture/C4.md). Requirements are in
 | Endpoint agent, installers, policy, packaging | this repo: `dlp/endpoint/` | PowerShell agent (Windows), Python agent (macOS/Linux) |
 | Encryption helper `rabbitdlp-protect` | this repo: `dlp/protect/` | Rust, age v1 format |
 | Wazuh rules, Exchange rules, browser policies | this repo: `dlp/integrations/` | Deployed by the SOC platform, not by the agent |
+| Browser extension and native-messaging host | this repo: `dlp/browser/` | Uploads and paste on WhatsApp Web, Telegram Web, Drive, and Dropbox |
 | Control plane API, database, console | `b89-secops`: `apps/api`, `platform/database`, `wazuh/dashboard/plugins/b89_ops` | Multi-tenant, B89-specific |
 | SOC queue, prioritization, AI analyst | `b89-secops` | Consumes Wazuh alerts |
 
@@ -46,13 +47,15 @@ flowchart LR
     A --> Q
     A --> L
   end
-  WA[Wazuh agent] -->|JSON log| WM[Wazuh manager<br/>rules 101110-101129]
+  WA[Wazuh agent] -->|JSON log| WM[Wazuh manager<br/>rules 101110-101139<br/>and 102200-102249]
   L --> WA
   WM --> IX[(Wazuh indexer)] --> SOC[B89 ingestion + SOC queue]
   A <-->|HTTPS: enroll, policy, ack, heartbeat, update| API[B89 control plane API]
   API --- DB[(PostgreSQL)]
   CON[Console: DLP de endpoints] --> API
   EXO[Exchange Online transport rules] -->|report mail| MBX[SOC mailbox]
+  OAI[Outlook add-in OnMessageSend] -->|classify| CLSAPI[Classification API]
+  CLSAPI --> E
   BR[Browser site-block policies] -.-> Endpoint
 ```
 
@@ -63,7 +66,10 @@ flowchart LR
   the whole disk and does not follow symlinks, junctions or cloud placeholders.
 - **Detection.** Each changed file is hashed (SHA-256) and scanned by `yr` with the compiled
   policy. Office, PDF and ZIP files are also converted to text by `rabbitdlp-protect
-  extract-text` so rules see the visible text (ZIP nested up to three levels).
+  extract-text` so rules see the visible text (ZIP nested up to three levels). When the
+  policy carries `fingerprintsTextV1`, a PDF or DOCX is also hashed with
+  `rabbitdlp-protect fingerprint` and compared with that catalog
+  ([ADR 0016](adr/0016-text-v1-agent.md)).
 - **Actions.**
   - *Alert*: every match becomes a redacted event.
   - *Quarantine*: only for exact SHA-256 fingerprints, and only if the policy enables it. The
@@ -90,6 +96,7 @@ revisioned policy document:
 | `extendedEnabledRuleIds` | Newer rules; older agents ignore them and stay "pending" |
 | `detectOnlyRuleIds` | Rules that may alert but never trigger encryption |
 | fingerprints | SHA-256 catalog, hex only, no names |
+| `fingerprintsTextV1` | Optional `text-v1:` catalog. Omitted: keep the previous file. `[]`: clear it. |
 | quarantine | Quarantine exact fingerprint matches |
 | USB policy | `unrestricted`, `read-only`, `block`, or Defender SID groups |
 | `egressProtection` | `{mode: off|egress, recipient: age1..., egressRoots: [...]}` |
@@ -108,7 +115,7 @@ or content.**
 
 | `event_type` | Wazuh rule | Meaning |
 |---|---|---|
-| `match` | 101110 / 101111 / 101112 | Sensitive data, credential, exact fingerprint copy |
+| `match` | 101110 / 101111 / 101112 / 101130 | Sensitive data, credential, exact fingerprint copy, text-v1 copy |
 | `policy_sync_error` | 101113, sustained 101114 | Policy could not be fetched or applied |
 | `scan_error` | 101115, sustained 101116 | Files could not be scanned |
 | `heartbeat_error` | 101117, sustained 101118 | Control plane unreachable |
@@ -120,8 +127,28 @@ or content.**
 | `file_protection` | 101126, failed 101127 | File encrypted on egress / left unencrypted |
 | `protection_unavailable` | 101128 | Encryption enabled but not working |
 | `egress_unreadable` | 101129 | Password-protected or RAR/7z file left |
+| `channel_decision` (`outcome=detected`) | 101131 | Outlook OnMessageSend match in audit; the send was allowed |
+| `channel_decision` (`outcome=blocked`) | 101132 | Outlook OnMessageSend match in block; the destination did not receive the body |
+| `channel_decision` (`outcome=allowed_by_exception`) | 101133 | A time-bound content hash exception allowed the send |
+| `channel_decision` (`outcome=encrypted`) | 101134 | Channel outcome encrypted (schema; mail send does not encrypt) |
+| `windows_prewrite` (`detected`) | 101135 | Windows USB/egress channel saw a classified copy in audit, or could not deny |
+| `windows_prewrite` (`blocked`) | 101136 | Simulated or loaded minifilter denied the write |
+| `windows_prewrite` (`allowed_by_exception`) | 101137 | A current exception allowed the copy |
+| `windows_prewrite` (`encrypted`) | 101138 | Fallback encrypt-on-egress after a write the hook could not deny |
+| `windows_prewrite_unavailable` | 101139 | Minifilter cannot load (attestation signing missing) |
+| `channel_block` | 102200 | Browser upload or paste denied (`disposition=blocked`) |
+| `channel_exception` | 102201 | Browser transfer allowed by a local exception |
+| `channel_encrypted` | 102202 | Browser channel recorded `disposition=encrypted` |
+| `channel_control` (`detected`) | 102203 | Linux pre-write hook saw a classified copy (audit) |
+| `channel_control` (`blocked`) | 102204 | Linux pre-write hook denied the open |
+| `channel_control` (`allowed_by_exception`) | 102205 | A time-bound exception allowed the copy |
+| `macos_channel_control` | 102206 / 102207 / 102208 / 102209 | macOS USB or egress: detected, blocked, allowed by exception, encrypted |
+| `smb_channel` (`detected`) | 102210 | SMB copy classified in audit; the destination received the bytes |
+| `smb_channel` (`blocked`) | 102211 | SMB copy denied; the destination holds no bytes |
+| `smb_channel` (`allowed_by_exception`) | 102212 | A time-bound exception allowed the SMB copy |
+| `smb_channel` (`encrypted`) | 102213 | Allowed SMB copy replaced with age ciphertext |
 
-Rule IDs 101110-101139 are reserved for RabbitDLP.
+Rule IDs 101110-101139 and 102200-102249 are reserved for RabbitDLP; 101140-101199 belong to the Windows Sysmon rules in `b89-secops`. Browser detections in audit mode reuse `match` (101110 / 101111) and set `disposition=detected`. Linux pre-write encrypted copies still use `file_protection` (101126).
 
 ### Trust boundaries and security properties
 
@@ -141,8 +168,8 @@ Rule IDs 101110-101139 are reserved for RabbitDLP.
 - Enforcement is **after write**: the destination briefly holds plaintext.
 - The agent runs in the system context and cannot see per-user network drives.
 - Scripts (PowerShell, Python) are not tamper resistant: a local administrator can stop them.
-- The engine runs as a subprocess per scan; there is no in-process classifier other channels
-  (mail add-in, browser extension) could reuse.
+- The engine runs as a subprocess per scan. Channel hooks that cannot embed `yr` call the
+  classification API in `dlp/classify`, which shells out to the same binary and starter policy.
 
 ## Target architecture
 
@@ -159,7 +186,7 @@ flowchart TB
       UH[User-session helper<br/>clipboard, print, mapped drives]
     end
     FSW & ES & FAN & UH -->|ask verdict| SVC
-    EXT[Managed browser extension] -->|native messaging| SVC
+    EXT[Managed browser extension] -->|native messaging| HOST[Browser native host]
   end
   OAI[Outlook add-in<br/>OnMessageSend] -->|classify| CAPI[Classification API]
   EXO[Exchange transport rules] --> TRACE[Message trace ingestion]
@@ -181,8 +208,10 @@ Key decisions behind the target:
    - Windows: a file-system minifilter (needs Microsoft attestation signing and an EV
      certificate) or, where licensed, Microsoft Purview Endpoint DLP with RabbitDLP consuming
      its alerts.
-   - macOS: an Endpoint Security system extension (`AUTH_OPEN`, `AUTH_RENAME`, `AUTH_CLONE`
-     events), which needs Apple's ES entitlement and notarization.
+   - macOS: an Endpoint Security system extension (`AUTH_OPEN`, `AUTH_CREATE`, `AUTH_COPYFILE`,
+     `AUTH_CLONE`, `AUTH_RENAME`, `AUTH_TRUNCATE`), which needs Apple's ES entitlement and
+     notarization. The control, modes, and simulator live in `dlp/endpoint/macos_prewrite.py`.
+     A live deny without that entitlement is not proven ([ADR 0020](adr/0020-macos-endpoint-security.md)).
    - Linux: fanotify permission events (`FAN_OPEN_PERM`) to deny opening classified files for
      egress, and USBGuard/udisks policy for removable media.
 3. **Channel agents where the file never touches a destination disk.** An Outlook add-in with
