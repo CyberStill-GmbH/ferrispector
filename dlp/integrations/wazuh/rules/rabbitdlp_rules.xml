@@ -1,7 +1,7 @@
 ﻿<!--
   RabbitDLP (Ferrispector endpoint agent) rules for a Wazuh manager.
-  Deploy as a local rule file in /var/ossec/etc/rules. Rule IDs 101110-101139 are reserved for
-  RabbitDLP. The agent writes JSONL with integration=b89_ferrispector and never sends paths or
+  Deploy as a local rule file in /var/ossec/etc/rules. Rule IDs 101110-101139 and 102200-102249
+  are reserved for RabbitDLP (101140-101199 belong to Windows Sysmon in b89-secops). The agent writes JSONL with integration=b89_ferrispector and never sends paths or
   file content. Canonical copy until the cut-over described in docs/dlp/MIGRATION.md:
   b89-secops/infra/wazuh/endpoint/rules/b89_endpoint_rules.xml (rule 101100 there is not DLP).
 -->
@@ -314,5 +314,40 @@
     <description>B89 DLP: el minifiltro de Windows no puede cargarse en $(endpoint) ($(error_code)); el canal previo a la escritura no está activo.</description>
     <options>no_full_log</options>
     <group>b89_dlp,b89_dlp_health,</group>
+  </rule>
+  <!--
+    Canal del navegador (102200-102202). 101130 queda libre para la huella text-v1.
+    El host nativo escribe disposition detected|blocked|allowed_by_exception|encrypted.
+    Nunca ruta, nombre de archivo, URL ni contenido. detected reutiliza match / 101110.
+  -->
+  <rule id="102200" level="10">
+    <decoded_as>json</decoded_as>
+    <field name="integration">^b89_ferrispector$</field>
+    <field name="event_type">^channel_block$</field>
+    <field name="disposition">^blocked$</field>
+    <description>B89 DLP: se bloqueó una subida o un pegado con datos sensibles en el navegador de $(endpoint) ($(site_class), regla $(yara_rule_id)).</description>
+    <options>no_full_log</options>
+    <mitre>
+      <id>T1567</id>
+    </mitre>
+    <group>b89_dlp,b89_endpoint,b89_dlp_browser,</group>
+  </rule>
+  <rule id="102201" level="6">
+    <decoded_as>json</decoded_as>
+    <field name="integration">^b89_ferrispector$</field>
+    <field name="event_type">^channel_exception$</field>
+    <field name="disposition">^allowed_by_exception$</field>
+    <description>B89 DLP: una excepción vigente permitió una subida o un pegado clasificado en el navegador de $(endpoint) ($(site_class), regla $(yara_rule_id)).</description>
+    <options>no_full_log</options>
+    <group>b89_dlp,b89_endpoint,b89_dlp_browser,</group>
+  </rule>
+  <rule id="102202" level="8">
+    <decoded_as>json</decoded_as>
+    <field name="integration">^b89_ferrispector$</field>
+    <field name="event_type">^channel_encrypted$</field>
+    <field name="disposition">^encrypted$</field>
+    <description>B89 DLP: el canal del navegador registró disposition encrypted en $(endpoint) ($(site_class), regla $(yara_rule_id)).</description>
+    <options>no_full_log</options>
+    <group>b89_dlp,b89_endpoint,b89_dlp_browser,</group>
   </rule>
 </group>

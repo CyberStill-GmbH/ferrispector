@@ -20,6 +20,7 @@ Diagrams are in [architecture/C4.md](architecture/C4.md). Requirements are in
 | Endpoint agent, installers, policy, packaging | this repo: `dlp/endpoint/` | PowerShell agent (Windows), Python agent (macOS/Linux) |
 | Encryption helper `rabbitdlp-protect` | this repo: `dlp/protect/` | Rust, age v1 format |
 | Wazuh rules, Exchange rules, browser policies | this repo: `dlp/integrations/` | Deployed by the SOC platform, not by the agent |
+| Browser extension and native-messaging host | this repo: `dlp/browser/` | Uploads and paste on WhatsApp Web, Telegram Web, Drive, and Dropbox |
 | Control plane API, database, console | `b89-secops`: `apps/api`, `platform/database`, `wazuh/dashboard/plugins/b89_ops` | Multi-tenant, B89-specific |
 | SOC queue, prioritization, AI analyst | `b89-secops` | Consumes Wazuh alerts |
 
@@ -46,7 +47,7 @@ flowchart LR
     A --> Q
     A --> L
   end
-  WA[Wazuh agent] -->|JSON log| WM[Wazuh manager<br/>rules 101110-101139]
+  WA[Wazuh agent] -->|JSON log| WM[Wazuh manager<br/>rules 101110-101139<br/>and 102200-102249]
   L --> WA
   WM --> IX[(Wazuh indexer)] --> SOC[B89 ingestion + SOC queue]
   A <-->|HTTPS: enroll, policy, ack, heartbeat, update| API[B89 control plane API]
@@ -135,8 +136,11 @@ or content.**
 | `windows_prewrite` (`allowed_by_exception`) | 101137 | A current exception allowed the copy |
 | `windows_prewrite` (`encrypted`) | 101138 | Fallback encrypt-on-egress after a write the hook could not deny |
 | `windows_prewrite_unavailable` | 101139 | Minifilter cannot load (attestation signing missing) |
+| `channel_block` | 102200 | Browser upload or paste denied (`disposition=blocked`) |
+| `channel_exception` | 102201 | Browser transfer allowed by a local exception |
+| `channel_encrypted` | 102202 | Browser channel recorded `disposition=encrypted` |
 
-Rule IDs 101110-101139 are reserved for RabbitDLP.
+Rule IDs 101110-101139 and 102200-102249 are reserved for RabbitDLP; 101140-101199 belong to the Windows Sysmon rules in `b89-secops`. Browser detections in audit mode reuse `match` (101110 / 101111) and set `disposition=detected`.
 
 ### Trust boundaries and security properties
 
@@ -174,7 +178,7 @@ flowchart TB
       UH[User-session helper<br/>clipboard, print, mapped drives]
     end
     FSW & ES & FAN & UH -->|ask verdict| SVC
-    EXT[Managed browser extension] -->|native messaging| SVC
+    EXT[Managed browser extension] -->|native messaging| HOST[Browser native host]
   end
   OAI[Outlook add-in<br/>OnMessageSend] -->|classify| CAPI[Classification API]
   EXO[Exchange transport rules] --> TRACE[Message trace ingestion]
