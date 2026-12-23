@@ -21,7 +21,7 @@ Anything that runs on an endpoint or is packed into a RabbitDLP package lives in
 | Package manifest | `b89.rabbitdlp.package-manifest/1` | `dlp/endpoint/package_contract.py` |
 | Release manifest | `b89.rabbitdlp.release-manifest/1` | `dlp/endpoint/build-release-packages.py` |
 | Event schema | `integration` = `b89_ferrispector` | both agents |
-| Wazuh rule ids | 101110-101159 reserved, 101110-101129 shipped, 102206-102209 macOS pre-write | `dlp/integrations/wazuh/rules/rabbitdlp_rules.xml` |
+| Wazuh rule ids | 101110-101139 and 102200-102249 reserved for RabbitDLP | `dlp/integrations/wazuh/rules/rabbitdlp_rules.xml` |
 
 The agent policy API (enroll, policy, ack, heartbeat, update catalog) is defined by the B89 API and consumed by `ferrispector.ps1` and `ferrispector.py`. A contract change merges producer first, then consumer, and the consumer accepts both versions during the overlap. Cut-over steps are in [MIGRATION.md](../MIGRATION.md).
 

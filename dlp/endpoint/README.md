@@ -14,6 +14,7 @@ Status and limits: [docs/dlp/STATUS.md](../../docs/dlp/STATUS.md). Architecture:
 |---|---|
 | `ferrispector.ps1` | Windows agent (scheduled task as `SYSTEM`) |
 | `ferrispector.py` | macOS/Linux agent (`launchd` / `systemd`) |
+| `linux_prewrite.py` | Linux pre-write hook: fanotify permission events and USBGuard (audit, block, off) |
 | `macos_prewrite.py`, `macos_es/` | macOS pre-write channel (Endpoint Security AUTH; default audit) |
 | `rabbitdlp-protect.ps1`, `rabbitdlp-device-control.ps1`, `rabbitdlp-quarantine.ps1` | Windows encryption, USB control and quarantine modules |
 | `install-*`, `update-*`, `remove-*`, `diagnose-*` | Lifecycle scripts per platform |
@@ -23,7 +24,7 @@ Status and limits: [docs/dlp/STATUS.md](../../docs/dlp/STATUS.md). Architecture:
 | `rabbitdlp_installers.py`, `rabbitdlp-setup.iss`, `installers/` | Graphical installers (`.exe`, `.pkg`, `.run`) |
 | `policy/` | Starter YARA policy and fingerprint catalog ([policy/README.md](policy/README.md)) |
 | `document_fingerprint/` | Text fingerprint of PDF/DOCX, not yet wired into the agent |
-| `exact_data_match/`, `shingle/`, `ocr/` | Salted identifier match, shingle comparison, and the OCR refusal. Not wired into the agent |
+| `exact_data_match/`, `shingle/`, `ocr/` | Salted identifier match, shingle comparison, and optional OCR. Not wired into the agent |
 
 User-facing strings in the agents and installers are in Spanish, the language of the current
 deployment.
@@ -106,7 +107,11 @@ al salir del equipo** with the company's age public key, or at install time with
 - Windows: USB drives and configured egress folders (wildcards allowed, e.g.
   `C:\Users\*\OneDrive`). Do not use a OneDrive that syncs Desktop and Documents.
 - Linux: USB drives under `/media`, `/run/media` or any USB-bus disk, through fanotify
-  close-write events. Egress folders are Windows-only.
+  close-write events. Egress folders are Windows-only for that post-write path.
+- Linux phase 2 hook (`linux_prewrite.py`): fanotify `FAN_OPEN_PERM` / `FAN_ACCESS_PERM`
+  plus USBGuard. Default mode is audit. Block can deny open of a classified source or of a
+  destination when the process already holds that source. It cannot inspect bytes that are
+  about to be written. Encrypt-on-egress remains the fallback. Modes: `audit`, `block`, `off`.
 - macOS: not yet; the agent reports `MACOS_UNSUPPORTED`.
 
 A sensitive file is replaced by `<name>.rabbit` (age v1, X25519 + ChaCha20-Poly1305) with the
