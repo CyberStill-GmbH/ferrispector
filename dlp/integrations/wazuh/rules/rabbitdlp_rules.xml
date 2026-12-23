@@ -1,7 +1,7 @@
 ﻿<!--
   RabbitDLP (Ferrispector endpoint agent) rules for a Wazuh manager.
-  Deploy as a local rule file in /var/ossec/etc/rules. Rule IDs 101110-101139 are reserved for
-  RabbitDLP. The agent writes JSONL with integration=b89_ferrispector and never sends paths or
+  Deploy as a local rule file in /var/ossec/etc/rules. Rule IDs 101110-101139 and 102200-102249
+  are reserved for RabbitDLP (101140-101199 belong to Windows Sysmon in b89-secops). The agent writes JSONL with integration=b89_ferrispector and never sends paths or
   file content. Canonical copy until the cut-over described in docs/dlp/MIGRATION.md:
   b89-secops/infra/wazuh/endpoint/rules/b89_endpoint_rules.xml (rule 101100 there is not DLP).
 -->

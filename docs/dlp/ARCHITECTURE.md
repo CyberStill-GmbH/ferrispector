@@ -47,7 +47,7 @@ flowchart LR
     A --> Q
     A --> L
   end
-  WA[Wazuh agent] -->|JSON log| WM[Wazuh manager<br/>rules 101110-101139]
+  WA[Wazuh agent] -->|JSON log| WM[Wazuh manager<br/>rules 101110-101139<br/>and 102200-102249]
   L --> WA
   WM --> IX[(Wazuh indexer)] --> SOC[B89 ingestion + SOC queue]
   A <-->|HTTPS: enroll, policy, ack, heartbeat, update| API[B89 control plane API]
@@ -140,7 +140,7 @@ or content.**
 | `channel_exception` | 102201 | Browser transfer allowed by a local exception |
 | `channel_encrypted` | 102202 | Browser channel recorded `disposition=encrypted` |
 
-Rule IDs 101110-101139 are reserved for RabbitDLP. Browser detections in audit mode reuse `match` (101110 / 101111) and set `disposition=detected`.
+Rule IDs 101110-101139 and 102200-102249 are reserved for RabbitDLP; 101140-101199 belong to the Windows Sysmon rules in `b89-secops`. Browser detections in audit mode reuse `match` (101110 / 101111) and set `disposition=detected`.
 
 ### Trust boundaries and security properties
 
