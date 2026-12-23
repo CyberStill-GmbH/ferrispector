@@ -35,7 +35,7 @@ What Endpoint Security cannot do:
 
 When the hook cannot deny, the channel falls back to encrypt-on-egress: a classified file that already landed on USB or an egress folder is replaced so the destination no longer holds the plaintext. That fallback is post-write ([ADR 0003](0003-post-write-encrypt-on-egress.md), [ADR 0008](0008-prevention-strategy.md)). It is not phase-2 exit criterion 1.
 
-Events use `macos_channel_control` and `prevention_result` of `detected`, `blocked`, `allowed_by_exception`, or `encrypted`. They never carry a path or content ([ADR 0004](0004-privacy-preserving-telemetry.md)). The reserved Wazuh range expands from 101110-101139 to 101110-101159 without renumbering existing ids ([ADR 0007](0007-wazuh-event-transport.md)). This channel uses 101140 `detected`, 101141 `blocked`, 101142 `allowed_by_exception`, and 101143 `encrypted`.
+Events use `macos_channel_control` and `prevention_result` of `detected`, `blocked`, `allowed_by_exception`, or `encrypted`. They never carry a path or content ([ADR 0004](0004-privacy-preserving-telemetry.md)). The reserved Wazuh range expands from 101110-101139 to 101110-101159 without renumbering existing ids ([ADR 0007](0007-wazuh-event-transport.md)). This channel uses 102206 `detected`, 102207 `blocked`, 102208 `allowed_by_exception`, and 102209 `encrypted`.
 
 ## Consequences
 

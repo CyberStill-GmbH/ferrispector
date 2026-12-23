@@ -7,7 +7,7 @@ Install it on the manager as a local rule file (`/var/ossec/etc/rules/`) through
 content pipeline; the endpoint installer never touches the manager. Rule IDs 101110-101159 are
 reserved for RabbitDLP. The event-to-rule table is in
 [ARCHITECTURE.md](../../../docs/dlp/ARCHITECTURE.md#event-schema).
-The macOS pre-write channel adds 101140-101143 (`macos_channel_control`).
+The macOS pre-write channel adds 102206-102209 (`macos_channel_control`).
 
 Check the rules against a real manager:
 

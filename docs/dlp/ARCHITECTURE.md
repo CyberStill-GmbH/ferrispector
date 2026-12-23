@@ -46,7 +46,7 @@ flowchart LR
     A --> Q
     A --> L
   end
-  WA[Wazuh agent] -->|JSON log| WM[Wazuh manager<br/>rules 101110-101129, 101140-101143]
+  WA[Wazuh agent] -->|JSON log| WM[Wazuh manager<br/>rules 101110-101129, 102206-102209]
   L --> WA
   WM --> IX[(Wazuh indexer)] --> SOC[B89 ingestion + SOC queue]
   A <-->|HTTPS: enroll, policy, ack, heartbeat, update| API[B89 control plane API]
@@ -120,7 +120,7 @@ or content.**
 | `file_protection` | 101126, failed 101127 | File encrypted on egress / left unencrypted |
 | `protection_unavailable` | 101128 | Encryption enabled but not working |
 | `egress_unreadable` | 101129 | Password-protected or RAR/7z file left |
-| `macos_channel_control` | 101140 / 101141 / 101142 / 101143 | macOS USB or egress: detected, blocked, allowed by exception, encrypted |
+| `macos_channel_control` | 102206 / 102207 / 102208 / 102209 | macOS USB or egress: detected, blocked, allowed by exception, encrypted |
 
 Rule IDs 101110-101159 are reserved for RabbitDLP.
 

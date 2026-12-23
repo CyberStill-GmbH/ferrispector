@@ -89,12 +89,12 @@ The Windows protection test recovers a file with the identity kept outside the a
 
 ## FR-EVT telemetry and events
 
-Events are JSON lines with `integration` = `b89_ferrispector`. Shipped rule ids are 101110-101129 and 101140-101143. The reserved range is 101110-101159. The map is in [ARCHITECTURE.md](../ARCHITECTURE.md).
+Events are JSON lines with `integration` = `b89_ferrispector`. Shipped rule ids are 101110-101129 and 102206-102209. The reserved range is 101110-101159. The map is in [ARCHITECTURE.md](../ARCHITECTURE.md).
 
 | ID | Requirement | Priority | Status | Verification | Phase |
 |---|---|---|---|---|---|
 | FR-EVT-001 | An event shall carry host, rule id, SHA-256, extension, size, time, and policy hash as applicable, and shall not carry a path, file name, or file content. | Must | Implemented | `dlp/tests/test_ferrispector_telemetry.py`, `dlp/tests/test-ferrispector-telemetry.ps1`, `dlp/tests/test-ferrispector-protection.ps1` | 0 |
-| FR-EVT-002 | Each shipped event type shall be classified by the Wazuh rule in the event table (101110-101129 and 101140-101143), including frequency rules 101114, 101116, 101118, and 101120. | Must | Implemented | `dlp/tests/validate-dlp-fixtures.py`, `dlp/tests/check-logtest.py`, `dlp/integrations/wazuh/rules/rabbitdlp_rules.xml` | 0 |
+| FR-EVT-002 | Each shipped event type shall be classified by the Wazuh rule in the event table (101110-101129 and 102206-102209), including frequency rules 101114, 101116, 101118, and 101120. | Must | Implemented | `dlp/tests/validate-dlp-fixtures.py`, `dlp/tests/check-logtest.py`, `dlp/integrations/wazuh/rules/rabbitdlp_rules.xml` | 0 |
 | FR-EVT-003 | Each scan cycle shall be able to emit `scan_summary` with counters and coverage, without paths, and periodic summaries shall be throttled by the configured interval. | Must | Implemented | `dlp/tests/test_ferrispector_telemetry.py` | 0 |
 | FR-EVT-004 | The agent shall rotate `events.jsonl` and shall report storage health without deleting quarantine objects to free space. | Must | Implemented | `dlp/tests/test_ferrispector_telemetry.py` | 0 |
 | FR-EVT-005 | Local diagnostics shall record a code, an exception type, and an HTTP status, and shall not record the exception message. | Must | Partial | `dlp/endpoint/ferrispector.py`, `dlp/endpoint/ferrispector.ps1` | 0 |

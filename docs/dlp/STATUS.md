@@ -33,7 +33,7 @@ An enterprise endpoint DLP is usually judged on six capabilities. RabbitDLP toda
 | Channel coverage | **Partial** | USB and sync folders only; see the channel matrix. |
 | Prevention mode | **Post-write** | The file is encrypted seconds after it is written to the destination. A commercial agent with a file-system filter driver denies the write instead. |
 | Central policy | **Done (control plane in b89-secops)** | Revisioned policy with compare-and-swap, acknowledgement per endpoint, per-group policy (migration ready, UI uncommitted). |
-| Incident workflow | **Done for SIEM** | Wazuh rules 101110-101129 and 101140-101143, reserved range 101110-101159, B89 SOC queue, P1 for encrypt/failed-to-encrypt. Mail alerts go to a mailbox, not the SOC queue. |
+| Incident workflow | **Done for SIEM** | Wazuh rules 101110-101129 and 102206-102209, reserved range 101110-101159, B89 SOC queue, P1 for encrypt/failed-to-encrypt. Mail alerts go to a mailbox, not the SOC queue. |
 | Fleet operations | **Mostly done** | Graphical installers, enrollment tokens, per-endpoint credential, auto-update, diagnostics, uninstall with quarantine preservation. Unsigned, no MDM packages. |
 
 ## Channel matrix
@@ -42,9 +42,9 @@ An enterprise endpoint DLP is usually judged on six capabilities. RabbitDLP toda
 |---|---|---|---|---|
 | USB, Windows | Yes | Yes: encrypts the copy; or read-only / block via local policy | P1 (101126/101127) | Real agent in CI, no physical USB |
 | USB, Linux | Yes | Yes: encrypts the copy (fanotify close-write) | P1 | Loop-mounted removable disk in CI |
-| USB, macOS | Yes, AUTH simulator and fallback scan | Deny only if Endpoint Security is entitled; otherwise encrypt fallback | 101140-101143 | Simulator in CI; live ES deny unproven |
+| USB, macOS | Yes, AUTH simulator and fallback scan | Deny only if Endpoint Security is entitled; otherwise encrypt fallback | 102206-102209 | Simulator in CI; live ES deny unproven |
 | Cloud sync folder, Windows (OneDrive, Dropbox client) | Yes, if configured as egress root | Yes: encrypts the copy | P1 | CI with a synthetic folder |
-| Cloud sync folder, macOS | Yes, if configured as egress root | Same as USB macOS: deny needs ES entitlement | 101140-101143 | Simulator in CI |
+| Cloud sync folder, macOS | Yes, if configured as egress root | Same as USB macOS: deny needs ES entitlement | 102206-102209 | Simulator in CI |
 | Cloud sync folder, Linux | Only watched folders | **No** | Finding | - |
 | Outlook / Exchange Online mail | Yes, Exchange transport rules (credential patterns) | Yes in `Block` mode, server side | Mailbox report, **not** SOC queue | Simulated cmdlets only; never run in a tenant |
 | Outlook attachment on the endpoint (real time) | No | **No** | - | - |

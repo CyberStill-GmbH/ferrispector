@@ -207,12 +207,12 @@
     <group>b89_dlp,b89_endpoint,b89_dlp_protection,</group>
   </rule>
   <!--
-    Canal macOS previo a la escritura (101140-101143). El rango reservado pasó de 101139 a 101159
+    Canal macOS previo a la escritura (102206-102209). El rango reservado pasó de 101139 a 101159
     sin renumerar ids existentes. detected: auditoría. blocked: AUTH denegó.
     allowed_by_exception: concesión vigente. encrypted: el gancho no pudo denegar y el destino
     quedó cifrado. Nunca rutas ni contenido.
   -->
-  <rule id="101140" level="8">
+  <rule id="102206" level="8">
     <decoded_as>json</decoded_as>
     <field name="integration">^b89_ferrispector$</field>
     <field name="event_type">^macos_channel_control$</field>
@@ -224,7 +224,7 @@
     </mitre>
     <group>b89_dlp,b89_endpoint,b89_dlp_protection,</group>
   </rule>
-  <rule id="101141" level="12">
+  <rule id="102207" level="12">
     <decoded_as>json</decoded_as>
     <field name="integration">^b89_ferrispector$</field>
     <field name="event_type">^macos_channel_control$</field>
@@ -236,7 +236,7 @@
     </mitre>
     <group>b89_dlp,b89_endpoint,b89_dlp_protection,</group>
   </rule>
-  <rule id="101142" level="6">
+  <rule id="102208" level="6">
     <decoded_as>json</decoded_as>
     <field name="integration">^b89_ferrispector$</field>
     <field name="event_type">^macos_channel_control$</field>
@@ -245,7 +245,7 @@
     <options>no_full_log</options>
     <group>b89_dlp,b89_endpoint,b89_dlp_protection,</group>
   </rule>
-  <rule id="101143" level="12">
+  <rule id="102209" level="12">
     <decoded_as>json</decoded_as>
     <field name="integration">^b89_ferrispector$</field>
     <field name="event_type">^macos_channel_control$</field>
