@@ -128,8 +128,11 @@ impl ::protobuf::reflect::ProtobufValue for Dlp {
 }
 
 static file_descriptor_proto_data: &'static [u8] = b"\
-    \n\tdlp.proto\x12\x03dlp\x1a\nyara.proto\"\x05\n\x03DlpB\x1e\xfa\x92\x19\
-    \x1a\n\x03dlp\x12\x07dlp.Dlp\x1a\ndlp-moduleb\x06proto2\
+    \n\tdlp.proto\x12\x03dlp\x1a\nyara.proto\"\x05\n\x03DlpB\x99\x01\xfa\x92\
+    \x19\x94\x01\n\x03dlp\x12\x07dlp.Dlp\x1a\ndlp-module\"xProvides\x20valid\
+    ators\x20for\x20data-loss\x20prevention\x20identifiers\x20such\x20as\x20\
+    payment\x20card\x20numbers,\x20Peru\x20RUC,\x20and\x20AWS\x20access\x20k\
+    ey\x20IDs.b\x06proto2\
 ";
 
 /// `FileDescriptorProto` object which was a source for this generated file

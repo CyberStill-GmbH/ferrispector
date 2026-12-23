@@ -89,14 +89,23 @@ below in the order listed.
 
 ## Phase 3 - Detection depth (6-8 weeks, can overlap Phase 2)
 
-- Ship a default policy that uses the `dlp` module validators (Luhn for cards, RUC check
-  digit, AWS key ID shape) to cut false positives.
-- Port `document_fingerprint` (PDF/DOCX normalized text, `text-v1`) to Rust, wire it into the
-  agent and the console's "register document" flow, so converted copies of a registered
-  document are recognized.
-- Exact data match: salted hashes of customer identifiers distributed in the policy.
-- Partial-document similarity (shingling) for edited copies, behind a feature flag.
-- Optional OCR for images and scanned PDFs, off by default because of CPU cost.
+- The `dlp` module validators (Luhn for cards, RUC check digit, AWS key ID shape) shipped
+  as opt-in rules ([ADR 0009](adr/0009-validator-rules-require-ferrispector-engine.md)).
+  They stay off until Privacy accepts personal-data detectors. They are not the default policy.
+- `document_fingerprint` (`text-v1`) is `rabbitdlp-protect fingerprint`
+  ([ADR 0010](adr/0010-text-v1-fingerprint.md)). The endpoint agents compare that digest
+  with the optional `fingerprintsTextV1` catalog
+  ([ADR 0016](adr/0016-text-v1-agent.md)). The console "register document" action is still
+  in b89-secops. Until Word and LibreOffice PDF vectors agree with the Rust extractor, that
+  action must call `rabbitdlp-protect fingerprint`, not the Python library.
+- Exact data match (`edm-v1`) hashes identifiers with a policy salt
+  ([ADR 0017](adr/0017-exact-data-match.md)). The matcher stays off unless the catalog sets
+  `enabled` to true. The agents do not call it yet.
+- Partial-document similarity (`shingle-v1`) compares edited copies behind a feature flag
+  ([ADR 0018](adr/0018-shingle-similarity.md)). It is not `text-v1`. The agents do not call it yet.
+- OCR stays off by default. When enabled, a local Tesseract binary extracts text and
+  Ferrispector scans it ([ADR 0046](adr/0046-ocr-tesseract.md)). A missing binary still
+  returns `ocr_unavailable`. The agents do not call the command.
 
 **Exit criteria**: corpus grows to cover each new detector; promotion gate shows no
 regressions; Privacy signs off thresholds for personal-data detectors.
@@ -149,3 +158,9 @@ Decisions are Architecture Decision Records. The index, including status, is
 | [0013](adr/0013-linux-fanotify-and-usbguard.md) | Proposed: what fanotify can and cannot deny before a write. |
 | [0014](adr/0014-windows-private-acls.md) | Fresh DACL by SID via `SetAccessControl`. |
 | [0015](adr/0015-line-endings.md) | `dlp/**` is LF; `.ps1` and `.iss` are CRLF. |
+| [0016](adr/0016-text-v1-agent.md) | Endpoint agents match an optional text-v1 catalog. The console does not register one yet. |
+| [0017](adr/0017-exact-data-match.md) | Salted `edm-v1` hashes. Off until the catalog enables them. Agents unwired. |
+| [0018](adr/0018-shingle-similarity.md) | `shingle-v1` similarity behind a feature flag. Not `text-v1`. |
+| [0019](adr/0019-ocr-optional.md) | OCR flag defaults off. Superseded on the engine by 0046. |
+| [0021](adr/0021-windows-minifilter-prewrite.md) | Proposed: Windows minifilter deny-before-write, attestation signing gap, encrypt-on-egress fallback. |
+| [0046](adr/0046-ocr-tesseract.md) | Optional OCR shells out to local Tesseract, then scans with `yr`. |
