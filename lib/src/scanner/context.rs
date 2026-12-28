@@ -33,7 +33,8 @@ use crate::re::thompson::PikeVM;
 #[cfg(feature = "rules-profiling")]
 use crate::scanner::ProfilingData;
 use crate::scanner::matches::{
-    AddResult, Match, PatternMatches, UnconfirmedMatch, UnconfirmedMatches,
+    AddResult, Match, MatchList, PatternMatches, UnconfirmedMatch,
+    UnconfirmedMatches,
 };
 use crate::scanner::{DataSnippets, ScanError, ScannedData};
 use crate::scanner::{HEARTBEAT_COUNTER, INIT_HEARTBEAT};
@@ -81,6 +82,8 @@ pub(crate) struct MatchTracker<'r> {
     /// during this scan because they belong to some rule that we know that
     /// can't match.
     pub disabled_patterns: BitVec,
+    /// Number of bits currently set in `disabled_patterns`.
+    pub num_disabled_patterns: usize,
     /// Bitmap with one bit per pattern indicating whether that pattern matched
     /// during the current scan. Copied into WASM linear memory once pattern
     /// searching finishes so the search loop does not touch WASM memory.
@@ -110,6 +113,37 @@ impl MatchTracker<'_> {
     #[inline]
     pub(crate) fn deadline_reached(&self) -> bool {
         HEARTBEAT_COUNTER.load(Ordering::Relaxed) >= self.deadline
+    }
+
+    /// Marks `pattern_id` as disabled for the remainder of the current scan.
+    #[inline]
+    pub(crate) fn disable_pattern(&mut self, pattern_id: PatternId) {
+        let idx = usize::from(pattern_id);
+        if !self.disabled_patterns[idx] {
+            self.disabled_patterns.set(idx, true);
+            self.num_disabled_patterns += 1;
+        }
+    }
+
+    /// Returns true if every pattern in the compiled rules has been disabled.
+    #[inline]
+    pub(crate) fn all_patterns_disabled(&self) -> bool {
+        self.num_disabled_patterns == self.disabled_patterns.len()
+    }
+
+    /// Returns the list of matches for `pattern_id`, avoiding a hash map
+    /// lookup when the pattern has not matched during the current scan.
+    #[inline]
+    pub(crate) fn get_matches(
+        &self,
+        pattern_id: PatternId,
+    ) -> Option<&MatchList> {
+        if !self.has_pattern_matches
+            || !self.matching_patterns[usize::from(pattern_id)]
+        {
+            return None;
+        }
+        self.pattern_matches.get(pattern_id)
     }
 }
 
@@ -507,8 +541,11 @@ impl ScanContext<'_, '_> {
         // Free all runtime objects left around by previous scans.
         self.runtime_objects.clear();
 
-        // Clear the set that tracks the patterns that has been disabled.
-        self.tracker.disabled_patterns.fill(false);
+        // Clear the set that tracks the patterns that have been disabled.
+        if self.tracker.num_disabled_patterns > 0 {
+            self.tracker.disabled_patterns.fill(false);
+            self.tracker.num_disabled_patterns = 0;
+        }
 
         self.tracker.unconfirmed_matches.clear();
         if let Some(bm) = &mut self.tracker.block_matches {
@@ -737,6 +774,12 @@ impl ScanContext<'_, '_> {
         base: usize,
         data: &[u8],
     ) -> Result<(), ScanError> {
+        if self.compiled_rules.atoms().is_empty()
+            || self.tracker.all_patterns_disabled()
+        {
+            return Ok(());
+        }
+
         let ac = self.compiled_rules.ac_automaton();
 
         #[cfg(feature = "logging")]
@@ -749,9 +792,11 @@ impl ScanContext<'_, '_> {
                 match teddy.find_overlapping(
                     data,
                     0,
-                    |m| -> ControlFlow<ScanError> {
+                    |m| -> ControlFlow<Option<ScanError>> {
                         if self.deadline_reached() {
-                            return ControlFlow::Break(ScanError::Timeout);
+                            return ControlFlow::Break(Some(
+                                ScanError::Timeout,
+                            ));
                         }
                         #[cfg(feature = "logging")]
                         {
@@ -767,11 +812,15 @@ impl ScanContext<'_, '_> {
                             data,
                         );
 
+                        if self.tracker.all_patterns_disabled() {
+                            return ControlFlow::Break(None);
+                        }
+
                         ControlFlow::Continue(())
                     },
                 ) {
-                    ControlFlow::Continue(_) => {}
-                    ControlFlow::Break(err) => {
+                    ControlFlow::Continue(_) | ControlFlow::Break(None) => {}
+                    ControlFlow::Break(Some(err)) => {
                         return Err(err);
                     }
                 }
@@ -792,6 +841,9 @@ impl ScanContext<'_, '_> {
                         base,
                         data,
                     );
+                    if self.tracker.all_patterns_disabled() {
+                        break;
+                    }
                 }
             }
         }
@@ -1194,9 +1246,7 @@ impl ScanContext<'_, '_> {
             let filesize = data.len() as i64;
             for (pattern_id, bounds) in self.compiled_rules.filesize_bounds() {
                 if !bounds.contains(filesize) {
-                    self.tracker
-                        .disabled_patterns
-                        .set(usize::from(*pattern_id), true);
+                    self.tracker.disable_pattern(*pattern_id);
                 }
             }
         }
@@ -1206,9 +1256,7 @@ impl ScanContext<'_, '_> {
                 self.compiled_rules.header_constraints()
             {
                 if !constraints.is_satisfied(data) {
-                    self.tracker
-                        .disabled_patterns
-                        .set(usize::from(*pattern_id), true);
+                    self.tracker.disable_pattern(*pattern_id);
                 }
             }
         }
@@ -1771,6 +1819,12 @@ fn verify_chain_of_matches(
 /// When some `atom` belonging to a regexp is found at `match_start`, verify
 /// that the regexp actually matches.
 ///
+/// For standalone regexps and the final piece of a chain (`LastInChain`), only
+/// the highest-priority forward match length is kept. For non-final pieces of
+/// a chained regexp (`Chained` without `LastInChain`), all distinct forward
+/// match lengths are emitted so downstream chain pieces can connect to
+/// whichever end offset satisfies the gap.
+///
 /// This function can produce multiple matches; `f` is called for every
 /// match found until it returns [`ControlFlow::Break`].
 fn verify_regexp(
@@ -1781,7 +1835,9 @@ fn verify_regexp(
     flags: SubPatternFlags,
     mut f: impl FnMut(Range<usize>) -> ControlFlow<()>,
 ) {
-    let mut fwd_match_len = None;
+    let all_fwd_matches = flags.contains(SubPatternFlags::Chained)
+        && !flags.contains(SubPatternFlags::LastInChain);
+    let mut fwd_match_lens: SmallVec<[usize; 4]> = SmallVec::new();
     let (bck_data, fwd_data) = scanned_data.split_at(match_start);
 
     // If the atom has some forward code, that's the code that should execute
@@ -1790,35 +1846,54 @@ fn verify_regexp(
     // faster and less general FastVM, or for the slower but more general
     // PikeVM.
     if let Some(fwd_code) = atom.fwd_code() {
-        // Both PikeVM and FastVM respect path priority order (ordered
-        // alternation and greedy/non-greedy jumps), so returning
-        // `ControlFlow::Break(())` selects the winning match in both engines.
         vm.try_match(fwd_code, fwd_data, bck_data, flags, |match_len| {
-            fwd_match_len = Some(match_len);
-            ControlFlow::Break(())
-        });
-    } else {
-        fwd_match_len = Some(atom.len());
-    }
-
-    let Some(fwd_match_len) = fwd_match_len else {
-        return;
-    };
-
-    if let Some(bck_code) = atom.bck_code() {
-        vm.try_match(bck_code, fwd_data, bck_data, flags, |bck_match_len| {
-            let range =
-                match_start - bck_match_len..match_start + fwd_match_len;
-            if verify_full_word(scanned_data, &range, flags, None) {
-                f(range)
-            } else {
+            if all_fwd_matches {
+                if fwd_match_lens.last() != Some(&match_len) {
+                    fwd_match_lens.push(match_len);
+                }
                 ControlFlow::Continue(())
+            } else {
+                // Both PikeVM and FastVM respect path priority order (ordered
+                // alternation and greedy/non-greedy jumps), so returning
+                // `ControlFlow::Break(())` selects the winning match in both
+                // engines.
+                if fwd_match_lens.is_empty() {
+                    fwd_match_lens.push(match_len);
+                } else {
+                    fwd_match_lens[0] = match_len;
+                }
+                ControlFlow::Break(())
             }
         });
     } else {
-        let range = match_start..match_start + fwd_match_len;
-        if verify_full_word(scanned_data, &range, flags, None) {
-            let _ = f(range);
+        fwd_match_lens.push(atom.len());
+    }
+
+    if fwd_match_lens.is_empty() {
+        return;
+    }
+
+    if let Some(bck_code) = atom.bck_code() {
+        vm.try_match(bck_code, fwd_data, bck_data, flags, |bck_match_len| {
+            let start = match_start - bck_match_len;
+            for &fwd_match_len in &fwd_match_lens {
+                let range = start..match_start + fwd_match_len;
+                if verify_full_word(scanned_data, &range, flags, None)
+                    && f(range).is_break()
+                {
+                    return ControlFlow::Break(());
+                }
+            }
+            ControlFlow::Continue(())
+        });
+    } else {
+        for &fwd_match_len in &fwd_match_lens {
+            let range = match_start..match_start + fwd_match_len;
+            if verify_full_word(scanned_data, &range, flags, None)
+                && f(range).is_break()
+            {
+                break;
+            }
         }
     }
 }
@@ -2226,7 +2301,7 @@ fn track_match(
     }
 
     if disable_pattern {
-        tracker.disabled_patterns.set(usize::from(pattern_id), true);
+        tracker.disable_pattern(pattern_id);
     }
 }
 
@@ -2460,6 +2535,7 @@ impl<'r> ScanContext<'r, '_> {
                     false,
                     num_patterns as usize,
                 ),
+                num_disabled_patterns: 0,
                 matching_patterns: BitVec::repeat(
                     false,
                     num_patterns as usize,
